@@ -70,8 +70,8 @@ try{
   });
   await test('one simultaneous AI request per account',async()=>{
     nextResult={answer:'Test',entries:[]};delay=100;
-    const responses=await Promise.all([post('/coach',{question:'Hola'}),post('/coach',{question:'Hola'})]);delay=0;
-    assert.deepEqual(responses.map(r=>r.status).sort(),[200,429]);
+    const before=calls.length;const responses=await Promise.all([post('/coach',{question:'Hola'}),post('/coach',{question:'Hola'})]);delay=0;
+    assert.deepEqual(responses.map(r=>r.status),[200,200]);assert.equal(calls.length-before,1,'duplicate request must share one upstream call');
   });
   await test('invalid image rejected before calling upstream',async()=>{
     const count=calls.length;assert.equal((await post('/photo',{image:'https://private.invalid'})).status,400);assert.equal(calls.length,count);

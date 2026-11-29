@@ -18,6 +18,10 @@ function validateVeraState(value) {
   const object = x => !!x && typeof x === 'object' && !Array.isArray(x);
   if (!object(value) || !object(value.profile) || !Array.isArray(value.logs) || !Array.isArray(value.turns)) throw Error('El respaldo no contiene un diario válido.');
   if (value.logs.some(x => !object(x) || typeof x.kind !== 'string' || typeof x.date !== 'string') || value.turns.some(x => !object(x))) throw Error('Hay registros o conversaciones con formato no válido.');
+  for(const row of value.logs){
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(row.date)||!Number.isFinite(Date.parse(row.date+'T00:00:00Z'))||new Date(row.date+'T00:00:00Z').toISOString().slice(0,10)!==row.date)throw Error('Fecha de registro no válida.');
+    if(row.kind==='Entrenamiento'&&row.reps!=null&&(!Array.isArray(row.reps)||row.reps.length>100||row.reps.some(v=>!Number.isInteger(Number(v))||v<1||v>300)))throw Error('Repeticiones de entrenamiento no válidas.');
+  }
   for (const key of ['memory','machines']) if (value[key] != null && !Array.isArray(value[key])) throw Error('Formato no válido: '+key+'.');
   if (value.plan != null && typeof value.plan !== 'string') throw Error('El plan debe ser texto.');
   validateWeeklyPlanState21(value.weeklyPlan21);
@@ -46,6 +50,7 @@ function persistVeraState() {
 }
 function exportOriginalState() {
   const raw=localStorage.getItem(blockedSourceKey || storageKey()) || '';
+  if(window.VeraNative?.exportBackup){window.VeraNative.exportBackup(raw);return;}
   const url=URL.createObjectURL(new Blob([raw],{type:'application/json'})),a=document.createElement('a');
   a.href=url;a.download='vera-diario-original-'+day()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }

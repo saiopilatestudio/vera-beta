@@ -22,7 +22,7 @@ const VeraPrivacy6={
   const supportsFeature=!feature||config?.features?.[feature]===true||config?.features?.[feature]===undefined&&config?.apiVersion==='2.1';
   const approved=['groq','gemini','cloudflare'];
   if(!version||!supportsFeature||![2,3].includes(ai?.routingVersion)||ai.execution!=='cloud-only'||ai.localInference!==false||!Array.isArray(ai.providers)||!ai.providers.length||ai.providers.some(p=>!approved.includes(p)))throw Error(upgrade);
-  const flexible=['photo','label','weekly-plan','workouts/weekly'].includes(path);
+  const flexible=['coach','photo','machine','label','weekly-plan','workouts/weekly'].includes(path);
   const selected=['weekly-plan','workouts/weekly'].includes(path)?(ai.routes.weeklyWorkouts||r):r;
   const matches=path==='photo'?['groq','gemini'].includes(selected?.provider):selected?.provider===expected[route];
   if(!expected[route]||!matches||!ai.providers.includes(selected.provider))throw Error(upgrade);

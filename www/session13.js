@@ -6,7 +6,7 @@ function trainingDate14(value){
 }
 function trainingLoad14(row){
  const mode=row.loadMode==='side'||row.mode==='Por lado'?'side':row.loadMode==='assistance'||row.mode==='Asistencia'?'assistance':'total';
- const stored=Number(row.kg),kg=mode==='side'&&row.loadSchema!==2&&row.loadMode!=='side'?stored*2:stored;
+ const stored=row.kg==null||String(row.kg).trim()===''?NaN:Number(row.kg),kg=mode==='side'&&row.loadSchema!==2&&row.loadMode!=='side'?stored*2:stored;
  return {mode,kg,enteredKg:row.enteredKg!=null?Number(row.enteredKg):mode==='side'?kg/2:kg,externalKg:mode==='assistance'?0:kg};
 }
 function validateTraining14(input){
@@ -23,8 +23,8 @@ function previousSet13(exercise) {
   const key = name => String(name || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
   if (!key(exercise)) return '';
   const log = s.logs.filter(row => row.kind === 'Entrenamiento' && key(row.exercise) === key(exercise) &&
-    trainingDate14(row.date) && Number.isFinite(trainingLoad14(row).kg) && row.reps?.length).reduce((last,row) => !last || row.date >= last.date ? row : last,null);
-  return log ? 'Última serie · '+log.date+' · '+log.reps.at(-1)+' rep. · '+trainingLoad14(log).kg+(trainingLoad14(log).mode==='assistance'?' kg de asistencia':' kg en total') : '';
+    key(row.machine)===key(s.setDraft?.machine) && (!row.machine||key(row.gym)===key(s.gym)) && key(row.rom)===key(s.setDraft?.rom) && (row.setType||'Trabajo')===(s.setDraft?.setType||'Trabajo') && trainingDate14(row.date) && Array.isArray(row.reps) && row.reps.length).reduce((last,row) => !last || row.date >= last.date ? row : last,null);
+  return log ? 'Última serie · '+log.date+' · '+log.reps.at(-1)+' rep. · '+(Number.isFinite(trainingLoad14(log).kg)?trainingLoad14(log).kg+(trainingLoad14(log).mode==='assistance'?' kg de asistencia':' kg en total'):'Carga no registrada') : '';
 }
 function restTime13() {
   const seconds = Math.max(0,Math.ceil(((s.restEnds13 || 0)-Date.now())/1000));
@@ -78,7 +78,7 @@ function editTraining14(i){
  if(!row.id)row.id=uid();
  const load=trainingLoad14(row);
  trainingEditContext14={owner:sessionStorage.veraUser,token:sessionStorage.veraToken,state:s,id:row.id,snapshot:JSON.stringify(row)};
- $('view').innerHTML='<h1>Corregir entrenamiento</h1><section>'+field('correctExercise','Ejercicio',row.exercise||'','text','required maxlength="100"')+field('correctDate','Fecha',row.date,'date','required max="'+day()+'"')+field('correctKg','Carga introducida (kg)',load.enteredKg,'number','required min="0" step="any"')+'<label>Medida de la carga<select id="correctMode">'+[['total','Peso total'],['side','Por lado × 2'],['assistance','Asistencia']].map(([v,t])=>'<option value="'+v+'" '+(load.mode===v?'selected':'')+'>'+t+'</option>').join('')+'</select></label>'+field('correctReps','Repeticiones por serie',(row.reps||[]).join(', '))+field('correctRir','RIR opcional',row.rir??'','number','min="0" max="10"')+'<p><small>'+rirHelp14+'</small></p>'+field('correctTrainingNote','Nota técnica',row.trainingNote||'')+'<p>Registro anterior: '+safe(row.note)+'</p><p>'+effects(row).length+' decisiones consultaron este registro.</p>'+btn('Guardar corrección','applyTraining14()',true)+'</section>';
+ $('view').innerHTML='<h1>Corregir entrenamiento</h1><section>'+field('correctExercise','Ejercicio',row.exercise||'','text','required maxlength="100"')+field('correctDate','Fecha',row.date,'date','required max="'+day()+'"')+field('correctKg','Carga introducida (kg)',Number.isFinite(load.enteredKg)?load.enteredKg:'','number','required min="0" step="any"')+'<label>Medida de la carga<select id="correctMode">'+[['total','Peso total'],['side','Por lado × 2'],['assistance','Asistencia']].map(([v,t])=>'<option value="'+v+'" '+(load.mode===v?'selected':'')+'>'+t+'</option>').join('')+'</select></label>'+field('correctReps','Repeticiones por serie',(row.reps||[]).join(', '))+field('correctRir','RIR opcional',row.rir??'','number','min="0" max="10"')+'<p><small>'+rirHelp14+'</small></p>'+field('correctTrainingNote','Nota técnica',row.trainingNote||'')+'<p>Registro anterior: '+safe(row.note)+'</p><p>'+effects(row).length+' decisiones consultaron este registro.</p>'+btn('Guardar corrección','applyTraining14()',true)+'</section>';
 }
 function applyTraining14(i){
  const context=trainingEditContext14;

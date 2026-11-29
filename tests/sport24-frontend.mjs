@@ -13,3 +13,12 @@ assert.equal(h.ui.distanceText(NaN),'Sin dato de distancia');assert.equal(h.ui.d
 assert.ok(!h.ui.summary({sport:'cycling',laps:[{distanceMeters:null,durationSeconds:60},{distanceMeters:100,durationSeconds:60}]}).includes('<figure'));assert.match(h.ui.summary({sport:'cycling',laps:[{distanceMeters:100,durationSeconds:60},{distanceMeters:200,durationSeconds:60}]}),/Velocidad media por parcial/);console.log('PASS sport24 missing vs zero, origin, imported energy and chart only from real valid splits');
 
 assert.equal(h.ui.distanceText('   '),'Sin dato de distancia');assert.equal(h.ui.distanceText([]),'Sin dato de distancia');
+
+{
+ const h=harness();
+ for(const [id,value] of Object.entries({blockLength248:'25',blockCount248:'4',blockTime248:'00:30',blockRest248:'15',sportLaps24:''}))h.node(id).value=value;
+ h.ui.addBlock();
+ assert.equal(h.node('sportLaps24').value.split('\n').length,7);
+ assert.equal(h.node('sportDistance24').value,100);assert.equal(h.node('sportDuration24').value,'2:45');
+ console.log('PASS pool block: 4 lengths, 3 recoveries, edited session totals');
+}

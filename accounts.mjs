@@ -92,7 +92,7 @@ export async function logout(header) {
 export async function consume(uid, feature = 'general') {
   if(['photo','weeklyWorkouts'].includes(feature))return consumePhoto24(uid,feature);
   const day = new Date().toISOString().slice(0, 10);
-  const limit=Number(process.env.VERA_DAILY_LIMIT||30);
+  const limit=Number(process.env.VERA_DAILY_LIMIT??Number.MAX_SAFE_INTEGER);
   if (!Number.isSafeInteger(limit) || limit < 0)
     throw Object.assign(Error("La cuota de IA no está configurada correctamente."), {status:503});
   const result=await rows("INSERT INTO quota(uid,day,n) SELECT ?,?,1 WHERE ?>0 ON CONFLICT(uid,day) DO UPDATE SET n=n+1 WHERE n<? RETURNING n",uid,day,limit,limit);
@@ -133,7 +133,7 @@ await db.batch([
 async function consumePhoto24(uid,feature='photo'){
  const workout=feature==='weeklyWorkouts',quotaTable=workout?'workout_quota24':'photo_quota24',reservationTable=workout?'workout_reservations24':'photo_reservations24';
  if(typeof uid!=='string'||!uid)throw Object.assign(Error('Inicia sesión.'),{status:401});
- const now=new Date(),day=now.toISOString().slice(0,10),limit=Number(workout?(process.env.VERA_WORKOUT_DAILY_LIMIT??20):(process.env.VERA_PHOTO_DAILY_LIMIT??30));
+ const now=new Date(),day=now.toISOString().slice(0,10),limit=Number(workout?(process.env.VERA_WORKOUT_DAILY_LIMIT??Number.MAX_SAFE_INTEGER):(process.env.VERA_PHOTO_DAILY_LIMIT??Number.MAX_SAFE_INTEGER));
  if(!Number.isSafeInteger(limit)||limit<0)throw Object.assign(Error('La cuota de fotos no está configurada correctamente.'),{status:503});
  const reset=Date.parse(day+'T00:00:00Z')+86400000,retryAfter=Math.max(1,Math.ceil((reset-Date.now())/1000)),id=randomBytes(16).toString('hex');
  const results=await db.batch([

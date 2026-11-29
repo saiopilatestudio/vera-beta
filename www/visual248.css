@@ -1,0 +1,48 @@
+/* Shared layout for daily logging and the session in progress. */
+#nav>button,#nav>.navmore248 {flex:1 1 0;min-width:0}
+#nav button {font-size:clamp(.7rem,2.8vw,.9rem)}
+#nav .navmore248 {position:relative;margin:0;padding:0;border:0;background:transparent}
+#nav .navmore248 summary {min-height:57px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;font-size:.75rem;font-weight:650}
+#nav .navmore248 summary::before {content:'•••';font-size:1rem;letter-spacing:.1em}
+#nav .navmore248 summary::-webkit-details-marker {display:none}
+#nav .navmore248>div {position:absolute;right:0;bottom:100%;display:grid;background:#fff;padding:.4rem;border:1px solid #bdcfc9;border-radius:1rem;min-width:11rem;box-shadow:0 6px 20px #14262326}
+#nav .navmore248:not([open])>div {display:none}
+#nav .navmore248 button {width:100%;flex-direction:row;justify-content:flex-start;font-size:1rem;padding-inline:.5rem}
+#view .next248 {background:linear-gradient(112deg,#ebffc3,#f8fff0 65%,#e9f8ff);padding:1rem 1.15rem}
+#view .next248 h3 {font-size:1.55rem;margin:.2em 0}
+#view .next248 p {margin:.25rem 0 .75rem}
+#view .review248 {font-weight:700;color:#214d37;background:#edf6df;border-radius:.5rem;padding:.55rem .8rem}
+#view .workout24 {background:#fff;padding:clamp(.8rem,3vw,1.3rem)}
+#view .workout-day24 {padding:.65rem;background:#f6faf8;box-shadow:none;border:1px solid #d2e0d9}
+#view .workout-day24 article {margin:.4rem 0;padding:.8rem .4rem;background:transparent;border:0;border-top:1px solid #c9dbd2;border-radius:0;box-shadow:none}
+#view .workout-day24 article details {background:transparent;box-shadow:none;padding:0;border:0}
+#view .workout-tags24 {display:flex;flex-wrap:wrap;gap:.35rem}
+#view .workout-tags24 span {background:#edf5e1;color:#203c2b;padding:.35rem .6rem;border-radius:.55rem;font-variant-numeric:tabular-nums}
+#view :is(.today244-card,.chart-card22,.workout24,.weekly21){box-shadow:none}
+#view :is(button,summary),#topTools button,#view .today245-shortcuts a {min-height:48px;box-sizing:border-box}
+#view summary {align-content:center}
+#view :is(p,small,.sub,.workout-previous24) {overflow-wrap:anywhere}
+#view .sub,#view small {color:#40564f}
+#view .today245-feature small {color:#d8efcb}
+#view :is(input,textarea,select,button),#view summary {scroll-margin-block:5rem 8rem}
+#view {padding-bottom:calc(7rem + env(safe-area-inset-bottom))}
+#view .today244-big,#view .workout-overview24 {font-variant-numeric:tabular-nums}
+#nav :focus-visible,#view :focus-visible {outline:3px solid #075d64;outline-offset:2px}
+@media(max-width:390px){#view .today244-macros{grid-template-columns:repeat(auto-fit,minmax(min(7rem,100%),1fr))}#view .workout-overview24{display:flex;flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){*,:before,:after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+.compact248 #view :is(section,article,details){padding-block:.55rem;margin-block:.4rem}
+.compact248 #view :is(p,h2,h3){margin-block:.45rem}
+html.dark248 {color-scheme:dark;--ink245:#f2fff7;--line245:#4a625d;--sky245:#264853;--lime245:#c3ff63}
+.dark248 body,.dark248 #view {background:#0e1919;color:#edf8f5}
+.dark248 :is(#nav,body>header,#nav .navmore248>div,#view :is(section,article,details,.card,.today244-card,.weekly21,.workout24,.next248,.chart-card22,.metric-card21)) {background:#1a2b2b;color:#edf8f5;border-color:#4a625d}
+.dark248 #view :is(h1,h2,h3,h4,p,strong,b,summary,label,legend,.today244-big),.dark248 #nav summary {color:#f1fff7}
+.dark248 #view :is(small,.sub,.eyebrow21) {color:#c2dad6}
+.dark248 #view :is(button,input,textarea,select),.dark248 #topTools button,.dark248 #nav button,.dark248 #view .today245-shortcuts a,.dark248 #view .workout-tags24 span,.dark248 #view .today244-macros>span,.dark248 #view .review248 {color:#effbf6;background:#29423e;border-color:#637c75}
+.dark248 #view button.primary,.dark248 #nav button[aria-current="page"],.dark248 #nav button[aria-current="page"] .icon22 {background:#c3ff63;color:#172819}
+.dark248 #view :is(.chart22,.weight-chart21){background:#182a2c}
+.dark248 #view :is(.chart22,.weight-chart21) text{fill:#d9eeea}
+.dark248 #view .weight-chart21 .trend21{stroke:#9adbf1}
+.dark248 #view :is(th,td){background:#203333;color:#f1fff7}
+.dark248 #view a {color:#abdfef}
+.dark248 #view :focus-visible,.dark248 #nav :focus-visible {outline-color:#c3ff63}

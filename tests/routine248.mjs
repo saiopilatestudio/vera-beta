@@ -1,0 +1,21 @@
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import {readFileSync} from 'node:fs';
+import {randomUUID} from 'node:crypto';
+const s={logs:[]},ctx=vm.createContext({s,structuredClone,crypto:{randomUUID},day:()=>'2026-11-29',save(){},render(){},msg(){},sameVeraSession:()=>true,sessionStorage:{veraUser:'fixture',veraToken:'test'},VeraJournal:{async flush(){return true;}}});
+const source=readFileSync(new URL('../www/nutrition22.js',import.meta.url),'utf8');
+vm.runInContext(source.slice(source.indexOf('function saveRoutine248(')),ctx);
+const dose={kind:'Suplemento',productName:'Whey',amount:30,unit:'g',kcal:110,protein:24,mixingLiquid:{type:'milk',ml:200}};
+ctx.saveRoutine248(dose);
+assert.equal(s.logs.length,0);const key=s.dailySupplements248[0].key;
+await Promise.all([ctx.takeRoutine248(key),ctx.takeRoutine248(key)]);
+assert.equal(s.logs.length,1);assert.equal(s.logs[0].mixingLiquid.ml,200);
+ctx.saveRoutine248({...dose,amount:40});assert.equal(s.dailySupplements248.length,1);
+ctx.day=()=>'2026-11-30';await ctx.takeRoutine248(key);
+assert.equal(s.logs.length,2);assert.equal(s.logs[0].amount,30);assert.equal(s.logs[1].amount,40);
+console.log('PASS daily supplement: setup, double tap, mixture, revision, next day');
+
+const text=readFileSync(new URL('../www/today244.js',import.meta.url),'utf8');
+vm.runInContext(text.slice(text.indexOf('function recipeFacts248'),text.indexOf('function logRecipe248')),ctx);
+ctx.nutritionLabels22=[['kcal'],['protein'],['carbs']];
+assert.deepEqual({...ctx.recipeFacts248({servings:4,ingredients:[{count:2,facts:{kcal:100,protein:12}},{count:1,facts:{kcal:200,protein:4,carbs:1}}]},2)},{kcal:200,protein:14});

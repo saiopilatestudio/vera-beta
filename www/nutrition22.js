@@ -38,7 +38,7 @@ supplementForm=function(x,i=-1,replaceFacts=false){
  const guessed=l.unit||x.unit||(s.supplementUnits||{})[x.id||x.name]||presentation10(x)||'raciones';
  const amount=l.amount??l.grams??(x.portion>0?x.portion:1),initial=i>=0&&!replaceFacts?{...l,...l.nutrients,kcal:baseNutritionValue21(l,'kcal')}:supplementFacts22(x,amount,guessed);
  const input=([key,name,unit])=>field('supFact22_'+key,name+' ('+unit+')',initial[key]??'','number','min="0" step="any"');
- node.innerHTML='<h3>'+(x.kind==='food'?'Tu alimento, completo':'Tu suplemento, completo')+'</h3><p class="sub">'+safe(x.source||'Etiqueta manual')+'</p>'+field('supProduct','Marca y referencia',x.name||'')+field('supDate22','Fecha',l.date||day(),'date')+field('supAmount','Cantidad tomada',amount,'number','min="0.001" step="any"')+selectField('supUnit','Unidad',units,guessed)+supplementTable22(x)+'<details open><summary>Nutrición de la cantidad tomada</summary><p class="sub">Se sumará a tus comidas en Progreso. Puedes completar tu etiqueta; vacío significa desconocido. Cambiar la cantidad recalcula los datos de la etiqueta seleccionada.</p><div class="nutrition-inputs22">'+nutritionLabels22.slice(0,4).map(input).join('')+'</div><details><summary>Fibra, azúcares, vitaminas y minerales</summary><div class="nutrition-inputs22">'+nutritionLabels22.slice(4).map(input).join('')+'</div></details></details>'+(x.kind==='food'?'':mixingLiquidForm23(l.mixingLiquid))+(typeof productReview24==='function'?productReview24(x):'')+'<button id="saveSupp8" class="primary">'+(x.kind==='food'?'Guardar alimento':'Guardar suplemento')+'</button>'+(i>=0&&typeof completeSupplement24==='function'?btn('Completar etiqueta con una ficha exacta','completeSupplement24()'):'');
+ node.innerHTML='<h3>'+(x.kind==='food'?'Tu alimento, completo':'Tu suplemento, completo')+'</h3><p class="sub">'+safe(x.source||'Etiqueta manual')+'</p>'+field('supProduct','Marca y referencia',x.name||'')+field('supDate22','Fecha',l.date||day(),'date')+field('supAmount','Cantidad tomada',amount,'number','min="0.001" step="any"')+selectField('supUnit','Unidad',units,guessed)+supplementTable22(x)+'<details open><summary>Nutrición de la cantidad tomada</summary><p class="sub">Se sumará a tus comidas en Progreso. Puedes completar tu etiqueta; vacío significa desconocido. Cambiar la cantidad recalcula los datos de la etiqueta seleccionada.</p><div class="nutrition-inputs22">'+nutritionLabels22.slice(0,4).map(input).join('')+'</div><details><summary>Fibra, azúcares, vitaminas y minerales</summary><div class="nutrition-inputs22">'+nutritionLabels22.slice(4).map(input).join('')+'</div></details></details>'+(x.kind==='food'?'':mixingLiquidForm23(l.mixingLiquid))+(typeof productReview24==='function'?productReview24(x):'')+'<button id="saveSupp8" class="primary">'+(x.kind==='food'?'Guardar alimento':'Guardar suplemento')+'</button>'+(x.kind==='food'?'':'<button type="button" id="routineSave248">Guardar como toma diaria</button>')+(i>=0&&typeof completeSupplement24==='function'?btn('Completar etiqueta con una ficha exacta','completeSupplement24()'):'');
  let lastAmount=Number(amount),lastUnit=guessed;
  const recalc=()=>{const nextAmount=Number($('supAmount').value),nextUnit=$('supUnit').value,current={};
   if(!Number.isFinite(nextAmount)||nextAmount<=0)return;
@@ -48,9 +48,12 @@ supplementForm=function(x,i=-1,replaceFacts=false){
   for(const [key]of nutritionLabels22)$('supFact22_'+key).value=facts[key]===undefined?'':Number(facts[key].toFixed(4));lastAmount=nextAmount;lastUnit=nextUnit;
  };
  $('supAmount').onchange=recalc;$('supUnit').onchange=recalc;
+ if(x.kind!=='food'){
+  const action=$('routineSave248');if(action)action.onclick=()=>saveSupplement(x,i,true);
+ }
  $('saveSupp8').onclick=()=>saveSupplement(x,i);if(typeof bindProductReview24==='function')bindProductReview24(x);if(typeof bindMixingLiquid24==='function')bindMixingLiquid24();node.scrollIntoView?.({block:'start'});
 };
-saveSupplement=function(x,i=-1){
+saveSupplement=function(x,i=-1,asRoutine=false){
  if(x.kind==='food'&&typeof saveFoodProduct24==='function')return saveFoodProduct24(x);
  if(i>=0){
   const context=supplementEditingContext23,account=supplementAccount23();
@@ -64,6 +67,7 @@ saveSupplement=function(x,i=-1){
  let mixingLiquid;try{mixingLiquid=readMixingLiquid23();}catch(error){return msg(error.message);}
  const old=i>=0?s.logs[i]:null,l={...(old||{}),kind:'Suplemento',date,mixingLiquid,source:x.source||old?.source||'Etiqueta manual',reference:x.url||old?.reference||'',catalogId:x.id||old?.catalogId||'',productName:name,amount,unit,grams:unit==='g'?amount:unit==='mg'?amount/1000:null,label:x.n||old?.label||{},note:name+' · '+amount+' '+unit,value:null,kcal:facts.kcal??null,protein:facts.protein??null,carbs:facts.carbs??null,fat:facts.fat??null,nutrients:Object.fromEntries(nutrientFields21.filter(([key])=>facts[key]!==undefined).map(([key])=>[key,facts[key]]))};
  if(!mixingLiquid)delete l.mixingLiquid;
+ if(asRoutine)return saveRoutine248(l);
  s.supplementUnits||={};s.supplementUnits[x.id||l.catalogId||name]=unit;
  if(i>=0)s.logs[i]=l;else s.logs.push(l);supplementEditingContext23=null;save();render();msg('Suplemento enviado para guardar en tu cuenta.');
 };
@@ -81,4 +85,33 @@ function readMixingLiquid23(){
  const per100ml={};
  if(type!=='water')for(const [key]of nutritionLabels22){const raw=$('mixFact23_'+key).value;if(!raw.trim())continue;const value=numberMetric21(raw);if(value===null)throw Error('Revisa la etiqueta del líquido: valores positivos o cero.');per100ml[key]=value;}
  return {type,ml,name:type==='water'?'Agua':$('mixName23').value.trim().slice(0,160),source:type==='water'?'Volumen registrado':($('mixSource24')?.value||'Etiqueta introducida por el usuario').slice(0,300),per100ml};
+}
+
+function saveRoutine248(row){
+ const items=s.dailySupplements248||[],label=row.productName.trim().toLocaleLowerCase('es'),old=items.find(x=>x.dose.productName.trim().toLocaleLowerCase('es')===label);
+ if(!old&&items.length>=40)return msg('Tu rutina admite hasta 40 tomas distintas.');
+ const dose=structuredClone(row);delete dose.id;delete dose.date;
+ const item={key:old?.key||'r_'+crypto.randomUUID(),dose};
+ s.dailySupplements248=old?items.map(x=>x===old?item:x):[...items,item];
+ save();render();msg('Rutina diaria actualizada. Confirma la toma cuando la realices.');
+}
+function routineLogId248(key){return 'routine_'+key+'_'+day();}
+async function takeRoutine248(key){
+ const item=(s.dailySupplements248||[]).find(x=>x.key===key);
+ if(!item)return msg('Revisa tu rutina actual.');
+ const id=routineLogId248(key),owner=sessionStorage.veraUser,token=sessionStorage.veraToken,state=s;
+ if(!s.logs.some(r=>r.id===id)){s.logs.push({...structuredClone(item.dose),id,date:day()});save();render();}
+ let saved=false;try{saved=await VeraJournal.flush();}catch{}
+ if(sameVeraSession(owner,token,state))msg(saved&&s.diaryRevisions?.[id]?.rev?'Toma confirmada en tu cuenta.':'Toma pendiente de sincronizar. Puedes reintentar el guardado.');
+}
+function removeRoutine248(key){
+ if(!confirm('¿Quitar esta toma de tu rutina diaria? Tus registros anteriores se conservan.'))return;
+ s.dailySupplements248=(s.dailySupplements248||[]).filter(x=>x.key!==key);save();render();
+}
+function dailySupplementsPanel248(){
+ const items=(s.dailySupplements248||[]).filter(x=>/^r_[a-z0-9-]{8,45}$/i.test(x.key));
+ return '<section><h3>Mi suplementación diaria</h3>'+(items.length?items.map(({key,dose})=>{
+ const id=routineLogId248(key),logged=s.logs.some(r=>r.id===id),confirmed=logged&&s.diaryRevisions?.[id]?.rev;
+ return '<article><strong>'+safe(dose.productName)+'</strong><p>'+safe(dose.amount)+' '+safe(dose.unit)+'</p>'+(confirmed?'<span>Tomado hoy</span>':btn(logged?'Reintentar guardado':'He tomado esta dosis',"takeRoutine248('"+key+"')",true))+btn('Quitar de la rutina',"removeRoutine248('"+key+"')")+'</article>';
+ }).join(''):'<p>Elige un suplemento, ajusta la dosis y pulsa «Guardar como toma diaria».</p>')+'</section>';
 }

@@ -1,7 +1,7 @@
 const VeraJournal=(()=>{
  let running=null,timer=null,lastError='',sessionView=null;
  const profileKeys=['name','goal','criteria','likes','age','height','weight','level','days','time','eq','introduced','waterGoalMl'];
- const stateKeys=['plan','weeklyPlan21','autoPlan21','gym','gyms','machines','memory','expiry','supplementUnits','coachMode','need'];
+ const stateKeys=['plan','weeklyPlan21','autoPlan21','gym','gyms','machines','memory','expiry','supplementUnits','dailySupplements248','foodCoverage248','recipes248','coachMode','need'];
  const signature=value=>JSON.stringify(value??null),clone=value=>JSON.parse(signature(value));
  function fields(){const values={};for(const key of profileKeys)if(Object.hasOwn(s.profile,key))values['profile.'+key]=s.profile[key];for(const key of stateKeys)if(Object.hasOwn(s,key)){
   if(!s.profileRevisions21?.[key]&&((key==='plan'&&s[key]==='')||(key==='memory'&&s[key]?.length===0)))continue;

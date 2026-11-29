@@ -42,6 +42,15 @@ try{
  mode='custom';const custom=await weeklyWorkout24('b',{week,editDate:'',request:'Tres días',customExercises:[{name:'Remo personal con mancuerna',equipment:'dumbbell',measurement:'repetitions'}]},opts);assert.equal(custom.plan.customExercises.length,1);assert.equal(custom.plan.days[0].exercises[0].userDefined,true);assert.equal(custom.plan.days[0].exercises[0].name,'Remo personal con mancuerna');
  const customCount=calls;await weeklyWorkout24('b',{week},opts);assert.equal(calls,customCount,'Custom remains cached without resending');
  await assert.rejects(()=>weeklyWorkout24('b',{week,exerciseIds:['not-real']},opts));
+ // A real 26-set Monday changes both the proposed dose and Tuesday selection on an automatic refresh,
+ // including when the stored week already carried a natural-language request.
+ const {backupWorkout245}=await import('../workout-backup245.mjs');
+ const muscleIds=['chest','triceps','back','quadriceps','hamstrings','calves','glutes','forearms','shoulders','abdominals'];
+ const pool=muscleIds.map(m=>({id:m,name:m,muscles:[m]}));
+ const ctx={profile:{criteria:''},records:[],trainingEvidence:{targetSets:18,recentSessions:[{date:dates[0],movements:[['Press superior con mancuernas',12],['Extensión de tríceps',14]]}]}};
+ const fb=backupWorkout245({code:'AI_RATE_LIMIT'},{preservedPlan:first.plan,candidates:pool,expectedTrainingDays:5,completedDates:[dates[0]],automaticRefresh:true,volumeFloor:12,context:ctx},'Quiero cinco sesiones',dates);
+ const next=fb.days[1];assert.equal(next.type,'training');assert.ok(next.exercises.reduce((n,e)=>n+e.sets,0)>=18);
+ assert.ok(next.exercises.every(e=>!['chest','triceps'].includes(e.id)),'Tuesday avoids Monday manual movements');
  assert.equal((await db.execute('SELECT * FROM diary_sync')).rows.length,3,'No generated activity');
  console.log('PASS weekly edits245: legacy date inference, explicit whole week, exact count, coherent redistribution, completed session protection, account isolation, no edit replay, safe failures.');
 }finally{db.close();await rm(folder,{recursive:true,force:true,maxRetries:10,retryDelay:100});}

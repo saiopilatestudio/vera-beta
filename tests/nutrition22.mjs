@@ -16,7 +16,7 @@ assert.equal(ctx.supplementFacts22({n:{'vitamin-d_100g':.00001}},50,'g').vitamin
 assert.equal(ctx.nutritionValue21({kind:'Suplemento',value:1000},'kcal'),null);
 assert.ok(Math.abs(ctx.nutritionValue21({kind:'Suplemento',value:110,grams:30,label:{'energy-kcal_100g':110/30*100}},'kcal')-110)<1e-8);
 const water=ctx.waterSummary22([{id:'1',kind:'Agua',date:'2026-11-22',value:250},{id:'1',kind:'Agua',date:'2026-11-22',value:250},{kind:'Agua',date:'2026-11-22',value:500},{kind:'Agua',date:'2026-11-21',value:1000},{kind:'Agua',date:'2026-11-20',value:-200},{kind:'Bebida',date:'2026-11-22',value:50}], '2026-11-21','2026-11-22',2000);
-assert.equal(water.total,1750);assert.equal(water.today,750);assert.equal(water.percent,37.5);assert.equal(water.average,875);
+assert.equal(water.total,1800);assert.equal(water.today,800);assert.equal(water.percent,40);assert.equal(water.average,900);
 assert.equal(ctx.waterSummary22([],'2026-11-21','2026-11-22',0).today,null);
 assert.equal(ctx.waterSummary22([],'2026-11-21','2026-11-22',0).percent,null);
 let data=ctx.metricsSummary21([{kind:'Comida',date:'2026-11-22',value:500,protein:30,nutrients:{iron_mg:3}},{kind:'Suplemento',date:'2026-11-22',kcal:110,protein:21.4,nutrients:{iron_mg:14,zinc_mg:15}}],7,'2026-11-22');

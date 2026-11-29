@@ -17,7 +17,7 @@
     drop:'M12 3s-7 8-7 12a7 7 0 0 0 14 0c0-4-7-12-7-12Z',
     leaf:'M20 3C9 2 3 8 5 15s13 6 15-12ZM4 21 16 9',
   };
-  const names={Hoy:'home',Entrenar:'strength',Entrenamiento:'strength',Nutrición:'food',Alimentación:'food',Vera:'vera',Chat:'vera',Juntos:'together',Equipo:'team',Progreso:'chart',Suplementación:'pill',Sueño:'moon',Cardio:'heart','Hablar con Vera':'vera',Mediciones:'measure',Máquinas:'gym',Agua:'drop'};
+  const names={Hoy:'home',Entrenar:'strength',Entrenamiento:'strength',Nutrición:'food',Alimentación:'food',Vera:'vera',Chat:'vera',Juntos:'together',Comunidad:'together',Equipo:'team',Asesor:'team',Progreso:'chart',Suplementación:'pill',Sueño:'moon',Cardio:'heart','Hablar con Vera':'vera',Mediciones:'measure',Máquinas:'gym',Agua:'drop'};
   function icon(name){const el=document.createElementNS('http://www.w3.org/2000/svg','svg');el.setAttribute('viewBox','0 0 24 24');el.setAttribute('fill','none');el.setAttribute('stroke','currentColor');el.setAttribute('stroke-width','1.7');el.setAttribute('stroke-linecap','round');el.setAttribute('stroke-linejoin','round');el.setAttribute('aria-hidden','true');el.setAttribute('focusable','false');el.classList.add('icon22');const p=document.createElementNS(el.namespaceURI,'path');p.setAttribute('d',paths[name]||paths.vera);el.append(p);return el;}
   function decorateButton(button){
     if(button.dataset.design22)return;

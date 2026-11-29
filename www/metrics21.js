@@ -52,6 +52,13 @@ function nutritionPartial23(row,key){
  if(baseNutritionValue21(row,key)===null)return true;
  return row.kind==='Suplemento'&&['milk','plant'].includes(row.mixingLiquid?.type)&&mixingLiquidValue23(row,key)===null;
 }
+function nutrientDay248(rows,key){
+ const total=items=>{const values=items.map(r=>nutritionValue21(r,key)).filter(v=>v!==null);return values.length?values.reduce((a,b)=>a+b,0):null;};
+ const meals=rows.filter(r=>r.kind==='Comida'),health=r=>r.source==='health'||r.source==='Health Connect';
+ const sources=[total(meals.filter(r=>!health(r))),total(meals.filter(health))].filter(v=>v!==null);
+ const supplement=total(rows.filter(r=>r.kind==='Suplemento'));
+ return !sources.length&&supplement===null?null:(sources.length?sources.reduce((a,b)=>a+b,0)/sources.length:0)+(supplement??0);
+}
 function metricsSummary21(logs,days=28,today=metricDay21(new Date()),weightMode='all') {
  days=[7,28,90].includes(Number(days))?Number(days):28;
  if(!validMetricDate21(today))throw Error('Fecha de métricas no válida.');
@@ -66,7 +73,7 @@ function metricsSummary21(logs,days=28,today=metricDay21(new Date()),weightMode=
  const sum=(items,key)=>{const values=items.map(row=>nutritionValue21(row,key)).filter(value=>value!==null);return values.length?values.reduce((a,b)=>a+b,0):null;};
  const daily=Object.entries(groups).sort(([a],[b])=>a.localeCompare(b)).map(([date,group])=>{
   const manual=Object.fromEntries(keys.map(key=>[key,sum(group.manual,key)])),health=Object.fromEntries(keys.map(key=>[key,sum(group.health,key)]));
-  const mean=Object.fromEntries(keys.map(key=>{const values=[manual[key],health[key]].filter(value=>value!==null);return [key,values.length?values.reduce((a,b)=>a+b,0)/values.length:null];}));
+  const mean=Object.fromEntries(keys.map(key=>[key,nutrientDay248([...group.manual,...group.health],key)]));
   return {date,...mean,manual,health,manualCount:group.manual.length,healthCount:group.health.length};
  });
  const nutrition=Object.fromEntries(keys.map(key=>{
@@ -98,14 +105,19 @@ function weightGraph21(weights) {
 }
 function waterSummary22(logs,since,today,goal){
  const seen=new Set(),dates={},waterDates={},drinkDates={};
+ const groups={};
  for(const row of Array.isArray(logs)?logs:[]){
-  if(!row||!validMetricDate21(row.date)||row.date<since||row.date>today||(row.id&&seen.has(row.id)))continue;
+  if(!row||!validMetricDate21(row.date)||row.date<since||row.date>today||row.id&&seen.has(row.id))continue;
   if(row.id)seen.add(row.id);
   const liquid=row.kind==='Suplemento'?row.mixingLiquid:null;
-  const value=row.kind==='Agua'?numberMetric21(row.value):liquid&&['water','milk','plant'].includes(liquid.type)?numberMetric21(liquid.ml):null;
+  const value=row.kind==='Agua'?numberMetric21(row.value):row.kind==='Bebida'?numberMetric21(row.ml??row.volumeMl??(['kcal','cal'].includes(String(row.valueUnit||row.unit||'').toLowerCase())?null:row.value)):liquid&&['water','milk','plant'].includes(liquid.type)?numberMetric21(liquid.ml):null;
   if(value===null)continue;
-  dates[row.date]=(dates[row.date]||0)+value;
-  const target=row.kind==='Agua'||liquid?.type==='water'?waterDates:drinkDates;target[row.date]=(target[row.date]||0)+value;
+  const group=groups[row.date]??={manual:[],health:[]};
+  group[row.source==='health'||row.source==='Health Connect'?'health':'manual'].push({value,water:row.kind==='Agua'||liquid?.type==='water'});
+ }
+ for(const [date,group] of Object.entries(groups))for(const item of group.manual.length?group.manual:group.health){
+  dates[date]=(dates[date]||0)+item.value;
+  const target=item.water?waterDates:drinkDates;target[date]=(target[date]||0)+item.value;
  }
  const daily=Object.entries(dates).sort(([a],[b])=>a.localeCompare(b)).map(([date,value])=>({date,value,water:waterDates[date]||0,other:drinkDates[date]||0})),total=daily.reduce((sum,r)=>sum+r.value,0),target=numberMetric21(goal);
  return {daily,total,average:daily.length?total/daily.length:null,today:dates[today]??null,waterToday:waterDates[today]??null,otherToday:drinkDates[today]??null,goal:target>0?target:null,percent:target>0&&dates[today]!==undefined?dates[today]*100/target:null};

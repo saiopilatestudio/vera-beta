@@ -75,5 +75,15 @@ run('foodProductForm24(food24)');fillRenderedInputs();values({supDate22:'2026-11
 node('saveSupp8').onclick();await sync();run('s=initial()');await sync();const meal=run("s.logs.find(r=>r.kind==='Comida'&&r.productName==='Marca Yogur natural')");assert.equal(meal.value,62);assert.equal(meal.nutrients.calcium_mg,120);assert.equal(meal.mixingLiquid,undefined);
 const foods=await searchProducts24('nutrition23-user',{query:'Marca Yogur',kind:'food'});assert.equal(foods.products.length,1);assert.equal(foods.products[0].facts.calcium_mg,120);assert.equal((await searchProducts24('different-user',{query:'Marca Yogur',kind:'food'})).products.length,0);
 run("VeraCatalog.panel('food')");node('lookup6').value='Marca Yogur';await run('VeraCatalog.search()');run('VeraCatalog.pick(0)');assert.match(node('results6').innerHTML,/Tu alimento, completo/);assert.match(node('results6').innerHTML,/id="supFact22_calcium_mg"[^>]*value="120"/);
+ctx.structuredClone=structuredClone;
+run("saveRoutine248(s.logs.find(r=>r.id==='legacy-multi24'))");
+await sync();run('s=initial()');await sync();
+const routine=run('s.dailySupplements248[0]');
+assert.equal(routine.dose.amount,2);
+await run('takeRoutine248(s.dailySupplements248[0].key)');
+await sync();run('s=initial()');await sync();
+await run('takeRoutine248(s.dailySupplements248[0].key)');
+assert.equal(run("s.logs.filter(r=>r.id.startsWith('routine_')).length"),1);
+assert.equal(run("s.logs.find(r=>r.id.startsWith('routine_')).mixingLiquid.ml"),250);
 db.close(); // libSQL may retain a Windows file handle until process exit; isolated temporary DB.
 console.log('PASS nutrition24 persistence (official multi, reusable private label, revision, capsule scaling, 20 micros, unknown magnesium) + nutrition23: real UI save -> VeraJournal -> SQLite backend -> fresh reload, milk edit/remove/delete, sleep interval corrections/HC spans, profile goal and account isolation.');

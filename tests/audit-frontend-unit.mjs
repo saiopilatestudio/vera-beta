@@ -16,6 +16,7 @@ for(const file of files)run(readFileSync(new URL(file,www),'utf8'));
 for(const [,inline] of html.matchAll(/<script>([\s\S]*?)<\/script>/g))run(inline);
 run(readFileSync(new URL('perf6.js',www),'utf8'));run(readFileSync(new URL('metrics21.js',www),'utf8'));run(readFileSync(new URL('health21.js',www),'utf8'));run(readFileSync(new URL('planning21.js',www),'utf8'));run('validSession=true');
 const results=[];
+run(readFileSync(new URL('nutrition22.js',www),'utf8'));
 for(const area of ['Hoy','Entrenamiento','Alimentación','Suplementación','Cardio','Sueño','Equipo','Progreso','Perfil','Plato','Máquinas','Chat']){run(`go(${JSON.stringify(area)})`);assert.ok(node('view').innerHTML.length>40,area);}
 results.push('12 generadores de pantalla sin excepciones (DOM mínimo, no navegador)');
 const setValues={setName13:'Prensa',setKg13:'30',loadMode13:'side',setReps13:'10',setRir13:'2',setNote13:'Asiento 4'};
@@ -122,6 +123,7 @@ results.push('Máquina 30 por lado equivale a 60 total; lectura heredada no dupl
 for(const [field,value] of [['rir','11'],['reps','301'],['reps',Array(101).fill('1').join(',')]]){node(field).value=value;run('add({preventDefault(){}})');assert.equal(run('s.logs.length'),1);node('rir').value='';node('reps').value='10';}
 node('rir').value='10';node('reps').value='300';run('add({preventDefault(){}})');assert.equal(run('s.logs.length'),2);assert.equal(run('s.logs[1].rir'),10);
 results.push('Ruta máquina rechaza RIR11, repeticiones301 y 101series; acepta RIR10 y 300repeticiones');
+run(readFileSync(new URL('training23.js',www),'utf8'));
 run("s.logs=[{id:'correct-me',kind:'Entrenamiento',date:day(),exercise:'Prensa',kg:300,reps:[10],rir:2,note:'Prensa · 300 kg'}];s.turns=[{inputIds:['correct-me'],answer:'fixture',reports:[]}];editRecord(0)");assert.match(node('view').innerHTML,/correctKg/);
 for(const [id,value] of Object.entries({correctExercise:'Prensa',correctDate:run('day()'),correctKg:'30',correctMode:'total',correctReps:'10',correctRir:'',correctTrainingNote:'Ajustado'}))node(id).value=value;
 run('applyEdit(0)');assert.equal(run('s.logs[0].kg'),30);assert.equal(run('s.logs[0].id'),'correct-me');assert.equal(run('s.turns[0].stale'),true);assert.equal(run("buildCoachPayload14('Revisa').logs[0].kg"),30);assert.equal(run('trainingVolume14(s.logs)'),300);assert.ok(!run('s.logs[0].note').includes('300 kg'));

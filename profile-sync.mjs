@@ -2,7 +2,7 @@ import { db, rows } from './storage.mjs';
 
 await rows('CREATE TABLE IF NOT EXISTS account_state(uid TEXT, field TEXT, rev INTEGER NOT NULL, data TEXT, PRIMARY KEY(uid,field))');
 const profileFields = new Set(['name','goal','criteria','likes','age','height','weight','level','days','time','eq','introduced','waterGoalMl']);
-const stateFields = new Set(['plan','weeklyPlan21','autoPlan21','gym','gyms','machines','memory','expiry','supplementUnits','coachMode','need']);
+const stateFields = new Set(['plan','weeklyPlan21','autoPlan21','gym','gyms','machines','memory','expiry','supplementUnits','dailySupplements248','foodCoverage248','recipes248','coachMode','need']);
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const invalid = message => {throw Object.assign(Error(message),{status:422});};
 function weeklyPlan(value){
@@ -28,6 +28,14 @@ function validate(field, value) {
     }
   }
   safe(value);
+  if(field==='recipes248'&&value!==null&&(!Array.isArray(value)||value.length>40||value.some(x=>!object(x)||!/^recipe_[a-z0-9-]{8,45}$/i.test(x.id)||typeof x.name!=='string'||!x.name.trim()||x.name.length>100||!Number.isFinite(x.servings)||x.servings<=0||!Array.isArray(x.ingredients)||!x.ingredients.length||x.ingredients.length>40||x.ingredients.some(i=>!object(i)||typeof i.name!=='string'||!Number.isFinite(i.count)||i.count<=0||!object(i.facts)||Object.values(i.facts).some(n=>!Number.isFinite(n)||n<0)))))invalid('Revisa los ingredientes y las raciones de la receta.');
+  if(field==='foodCoverage248'&&value!==null&&(!Array.isArray(value)||value.length>366||value.some(d=>typeof d!=='string'||!/^\d{4}-\d\d-\d\d$/.test(d)||!Number.isFinite(+new Date(d+'T12:00:00Z'))||new Date(d+'T12:00:00Z').toISOString().slice(0,10)!==d)))invalid('Fechas de cobertura alimentaria no válidas.');
+  if(field==='dailySupplements248' && value!==null){
+    if(!Array.isArray(value)||value.length>40||new Set(value.map(item=>item?.key)).size!==value.length)invalid('Rutina diaria no válida.');
+    for(const item of value){
+      if(!object(item)||!/^r_[a-z0-9-]{8,45}$/i.test(item.key)||!object(item.dose)||item.dose.kind!=='Suplemento'||(typeof item.dose.productName!=='string'||!item.dose.productName.trim()||item.dose.productName.length>200)||!Number.isFinite(item.dose.amount)||item.dose.amount<=0)invalid('Revisa el suplemento y su cantidad.');
+    }
+  }
   if (value !== null) {
     if(field==='weeklyPlan21')weeklyPlan(value);
     if(field==='need'&&(!Number.isFinite(value)||value<4||value>14))invalid('Objetivo de sueño no válido.');

@@ -9,10 +9,10 @@ import java.util.*;
 import android.view.*;
 
 public class Main extends Activity {
- WebView web; String healthNavigationTarget244,healthNavigationRoute244; ValueCallback<Uri[]> picker; PermissionRequest microphone;
+ PhotoReturn248 photoReturn; WebView web; String healthNavigationTarget244,healthNavigationRoute244; ValueCallback<Uri[]> picker; PermissionRequest microphone;
  static final String HOME="https://localhost/index.html";
  static boolean trustedOrigin(Uri uri){return uri!=null&&OriginPolicy.trusted(uri.toString());}
- public void onCreate(Bundle state){super.onCreate(state);LoginVault.migrate(getPreferences(0));
+ public void onCreate(Bundle state){super.onCreate(state);photoReturn=new PhotoReturn248(getPreferences(0),getContentResolver());LoginVault.migrate(getPreferences(0));
  android.widget.FrameLayout frame=new android.widget.FrameLayout(this);
  if(Build.VERSION.SDK_INT>=30)getWindow().setDecorFitsSystemWindows(false);
  web=new WebView(this);frame.addView(web);setContentView(frame);web.setBackgroundColor(0xfff8fbf2);getWindow().setStatusBarColor(0xfff8fbf2);getWindow().setNavigationBarColor(0xfff8fbf2);getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
@@ -20,9 +20,10 @@ public class Main extends Activity {
  web.getSettings().setJavaScriptEnabled(true);web.getSettings().setMediaPlaybackRequiresUserGesture(false);web.getSettings().setDomStorageEnabled(true);web.getSettings().setAllowFileAccess(false);web.getSettings().setAllowFileAccessFromFileURLs(false);web.getSettings().setAllowUniversalAccessFromFileURLs(false);web.getSettings().setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
  web.setWebViewClient(new WebViewClient(){
  public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){
- Uri u=r.getUrl();if(r.isForMainFrame()&&"https".equals(u.getScheme())&&"www.google.com".equals(u.getHost())&&("/search".equals(u.getPath())||u.getPath().startsWith("/maps/")))try{startActivity(new Intent(Intent.ACTION_VIEW,u));}catch(ActivityNotFoundException ignored){}return true;}
+ Uri u=r.getUrl();if(r.isForMainFrame()&&"https".equals(u.getScheme())&&u.getUserInfo()==null&&u.getPort()==-1&&u.getPath()!=null&&(("www.google.com".equals(u.getHost())&&("/search".equals(u.getPath())||u.getPath().startsWith("/maps/")))||"es.wikipedia.org".equals(u.getHost())||"open.spotify.com".equals(u.getHost())||"spotify.link".equals(u.getHost())||"spotify.app.link".equals(u.getHost())))try{startActivity(new Intent(Intent.ACTION_VIEW,u));}catch(ActivityNotFoundException ignored){}return true;}
  public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){
  Uri u=r.getUrl();if(!"https".equals(u.getScheme())||!"localhost".equals(u.getAuthority()))return null;
+ if(u.getPath().startsWith("/camera-recovery248/")){WebResourceResponse photo=photoReturn.open(u.getPath());if(photo!=null)return photo;}
  String name=u.getPath().substring(1);if(!name.matches("[A-Za-z0-9_./-]+")||name.contains(".."))return null;
  String mime=AssetMime.of(name);
  try{Map<String,String> headers=new HashMap<>();headers.put("X-Content-Type-Options","nosniff");if(name.endsWith(".html"))headers.put("Content-Security-Policy","frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'");return new WebResourceResponse(mime,null,200,"OK",headers,getAssets().open(name));}catch(java.io.IOException e){return new WebResourceResponse("text/plain","UTF-8",404,"Not Found",null,new java.io.ByteArrayInputStream(new byte[0]));}}});
@@ -38,6 +39,9 @@ public class Main extends Activity {
  protected void onStop(){super.onStop();HealthReadPolicy244.cancel(this);if(web!=null){web.setVisibility(View.INVISIBLE);web.evaluateJavascript("window.suspendSession24?.()",null);}}
  protected void onResume(){super.onResume();if(healthNavigationTarget244!=null){String target=healthNavigationTarget244,route=healthNavigationRoute244;healthNavigationTarget244=null;healthNavigationRoute244=null;navigationResult244(target,"returned",route,"Has vuelto a Vera. Se comprobarán los permisos y la lectura de Health Connect.");}if(web!=null){web.setVisibility(View.VISIBLE);externalFlow23=0;web.evaluateJavascript("window.resumeSession24?.()",null);}}
  public class Bridge{
+ @JavascriptInterface public void preparePhoto248(String owner,String route){photoReturn.prepare(owner,route);}
+ @JavascriptInterface public String pendingPhoto248(String owner){return photoReturn.get(owner);}
+ @JavascriptInterface public void clearPhoto248(String owner){photoReturn.clear(owner);}
  @JavascriptInterface public String sportSnapshot24(String owner){return SportTracker24.snapshot(Main.this,owner);}
  @JavascriptInterface public void sportDiscard24(String owner,String id){runOnUiThread(()->SportTracker24.discard(Main.this,owner,id));}
  @JavascriptInterface public void sportCommand24(String owner,String action,String sport){runOnUiThread(()->{if(!Arrays.asList("start","resume","pause","finish","lap").contains(action))return;if(("start".equals(action)||"resume".equals(action))&&checkSelfPermission("android.permission.ACCESS_FINE_LOCATION")!=PackageManager.PERMISSION_GRANTED){requestPermissions(Build.VERSION.SDK_INT>=33?new String[]{"android.permission.ACCESS_FINE_LOCATION","android.permission.ACCESS_COARSE_LOCATION","android.permission.POST_NOTIFICATIONS"}:new String[]{"android.permission.ACCESS_FINE_LOCATION","android.permission.ACCESS_COARSE_LOCATION"},24);return;}try{org.json.JSONObject snapshot=new org.json.JSONObject(SportTracker24.snapshot(Main.this,owner));if(snapshot.optBoolean("otherAccount")){status("Hay una sesión deportiva pendiente de otra cuenta. Vuelve a esa cuenta para finalizarla.");return;}SportTracker24.launch(Main.this,owner,action,sport);}catch(Exception e){status("No se pudo iniciar el seguimiento. Abre Vera y revisa el permiso de ubicación precisa.");}});}
@@ -49,7 +53,7 @@ public class Main extends Activity {
  @JavascriptInterface public String restoreSession24(){try{return SessionStore24.read(getPreferences(0));}catch(Exception e){SessionStore24.clear(getPreferences(0));return "";}}
  @JavascriptInterface public String savedEmail(){return getPreferences(0).getString("loginMail","");}
  @JavascriptInterface public boolean hasSavedSession(){return getPreferences(0).contains("sessionCipher");}
- @JavascriptInterface public void forgetLogin(){runOnUiThread(()->SportTracker24.pauseForLogout());SessionStore24.clear(getPreferences(0));getPreferences(0).edit().remove("loginMail").remove("loginSecret").remove("loginIV").remove("sessionCipher").apply();}
+ @JavascriptInterface public void forgetLogin(){photoReturn.clear();runOnUiThread(()->SportTracker24.pauseForLogout());SessionStore24.clear(getPreferences(0));getPreferences(0).edit().remove("loginMail").remove("loginSecret").remove("loginIV").remove("sessionCipher").apply();}
  @JavascriptInterface public void rememberLogin(String email,String token){try{LoginVault.save(getPreferences(0),email,token);}catch(Exception e){forgetLogin();runOnUiThread(()->status("No se pudo recordar la cuenta."));}}
  @JavascriptInterface public void loginBiometric(boolean saved,boolean reveal){promptLogin(saved,reveal,false);}
  @JavascriptInterface public void unlock(){promptLogin(false,false,true);}
@@ -82,6 +86,13 @@ public class Main extends Activity {
  }
  void status(String s){if(web==null||isFinishing()||isDestroyed())return;web.evaluateJavascript("msg("+org.json.JSONObject.quote(s)+")",null);}
  public void onRequestPermissionsResult(int id,String[] p,int[] g){super.onRequestPermissionsResult(id,p,g);if(id==24){status(checkSelfPermission("android.permission.ACCESS_FINE_LOCATION")==PackageManager.PERMISSION_GRANTED?"Ubicación precisa permitida. Pulsa Iniciar GPS para comenzar tu actividad.":"El GPS deportivo necesita ubicación precisa. Puedes registrar la actividad manualmente.");}if(id==3&&microphone!=null){if(g.length>0&&g[0]==0)microphone.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});else microphone.deny();microphone=null;}if(id==4&&Build.VERSION.SDK_INT>=34){String ticket=healthTicket21;healthTicket21=null;externalFlow23=0;if(web!=null)web.evaluateJavascript("(function(){if(typeof window.healthPermissionResult244==='function'){window.healthPermissionResult244("+org.json.JSONObject.quote(ticket)+");return true;}return false;})()",used->{if(!"true".equals(used)&&!isFinishing()&&!isDestroyed())HealthReader.read(this,ticket);});}}
- protected void onActivityResult(int req,int result,Intent d){super.onActivityResult(req,result,d);if(req==7){String payload=backupPayload;backupPayload=null;if(result==RESULT_OK&&payload!=null&&d!=null&&d.getData()!=null){final Uri uri=d.getData();new Thread(()->{try(java.io.OutputStream out=getContentResolver().openOutputStream(uri,"wt")){out.write(payload.getBytes(java.nio.charset.StandardCharsets.UTF_8));runOnUiThread(()->status("Respaldo guardado."));}catch(Exception e){runOnUiThread(()->status("No se pudo escribir el respaldo."));}}).start();}}if(req==5&&picker!=null){Uri u=Uri.parse("content://app.vera.coach.visionbeta.capture/machine.jpg");revokeUriPermission(u,Intent.FLAG_GRANT_WRITE_URI_PERMISSION|Intent.FLAG_GRANT_READ_URI_PERMISSION);picker.onReceiveValue(result==RESULT_OK&&new java.io.File(getCacheDir(),"vera-camera.jpg").length()>0?new Uri[]{u}:null);picker=null;}if(req==2&&picker!=null){picker.onReceiveValue(result==RESULT_OK&&d!=null&&d.getData()!=null?new Uri[]{d.getData()}:null);picker=null;}}
+ protected void onActivityResult(int req,int result,Intent d){super.onActivityResult(req,result,d);if(req==7){String payload=backupPayload;backupPayload=null;if(result==RESULT_OK&&payload!=null&&d!=null&&d.getData()!=null){final Uri uri=d.getData();new Thread(()->{try(java.io.OutputStream out=getContentResolver().openOutputStream(uri,"wt")){out.write(payload.getBytes(java.nio.charset.StandardCharsets.UTF_8));runOnUiThread(()->status("Respaldo guardado."));}catch(Exception e){runOnUiThread(()->status("No se pudo escribir el respaldo."));}}).start();}}if(req==5||req==2){
+ Uri selected=null;
+ if(req==5){Uri target=Uri.parse("content://app.vera.coach.visionbeta.capture/machine.jpg");revokeUriPermission(target,Intent.FLAG_GRANT_WRITE_URI_PERMISSION|Intent.FLAG_GRANT_READ_URI_PERMISSION);if(result==RESULT_OK&&new java.io.File(getCacheDir(),"vera-camera.jpg").length()>0)selected=target;}
+ else if(result==RESULT_OK&&d!=null)selected=d.getData();
+ ValueCallback<Uri[]> callback=picker;picker=null;
+ if(callback!=null){callback.onReceiveValue(selected==null?null:new Uri[]{selected});if(selected==null)photoReturn.clear();}
+ else {photoReturn.complete(selected);web.evaluateJavascript("window.dispatchEvent(new Event('vera-photo-recovered'))",null);}
+ }}
  protected void onDestroy(){if(microphone!=null){microphone.deny();microphone=null;}if(picker!=null){picker.onReceiveValue(null);picker=null;}backupPayload=null;if(web!=null){web.removeJavascriptInterface("VeraNative");web.stopLoading();if(web.getParent() instanceof ViewGroup)((ViewGroup)web.getParent()).removeView(web);web.destroy();web=null;}super.onDestroy();}
 }

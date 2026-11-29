@@ -73,7 +73,7 @@ def main():
             for p in sorted(classes.rglob("*.class")):
                 z.write(p, p.relative_to(classes).as_posix())
         run(args.java, "-cp", tool_dir / "lib/d8.jar", "com.android.tools.r8.D8", "--lib", args.android_jar,
-            "--min-api", "26", "--output", dex, jar)
+            "--min-api", "34", "--output", dex, jar)
         resources, base, aligned = staging / "res.zip", staging / "base.apk", staging / "aligned.apk"
         run(aapt, "compile", "--dir", ROOT / "beta-android/res", "-o", resources)
         run(aapt, "link", resources, "-o", base, "--manifest", source_manifest,

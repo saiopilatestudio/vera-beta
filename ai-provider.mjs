@@ -9,8 +9,8 @@ export function aiConfiguration(env = process.env) {
   const cf={provider:'cloudflare',model:'@cf/qwen/qwen3.8-27b',configured:Boolean(workerUrl24(env)&&env.VERA_CF_WORKER_SECRET?.trim().length>=32),requiresCloudConsent:true};
   const imageAlt={...route('groq',env.GROQ_VISION_MODEL||'qwen/qwen3.8-27b'),requiresCloudConsent:true};
   const configuration={routingVersion:3, optionalProviders:['cloudflare'],requiredConsentField:'cloudFallbackConsent',  providers:['groq','gemini'], execution:'cloud-only', localInference:false, verification:'configuration-only', speechOutput:'remote', routes:{
-    coach:{...groq}, coach_deep:route('gemini',env.GEMINI_DEEP_MODEL || 'gemini-3.5-flash-lite'), intro:{...groq},
-    photo:{...vision,automatic:true,alternatives:[{...imageAlt,requiresCloudConsent:false},cf],fallback:{...route('groq',env.GROQ_VISION_MODEL||'qwen/qwen3.8-27b'),on:['AI_RATE_LIMIT','AI_BUSY','AI_TIMEOUT'],maxAttempts:1}}, machine:{...vision}, label:{...vision,automatic:true,alternatives:[imageAlt,cf]}, weeklyWorkouts:{...groq,automatic:true,alternatives:[{...vision,requiresCloudConsent:true},{...cf,model:'@cf/mistralai/mistral-small-3.1-24b-instruct'}]},
+    coach:{...groq,automatic:true,alternatives:[{...vision,requiresCloudConsent:true},{...cf,model:'@cf/mistralai/mistral-small-3.1-24b-instruct'}]}, coach_deep:{...route('gemini',env.GEMINI_DEEP_MODEL || 'gemini-3.5-flash-lite'),automatic:true,alternatives:[{...groq,requiresCloudConsent:true},{...cf,model:'@cf/mistralai/mistral-small-3.1-24b-instruct'}]}, intro:{...groq},
+    photo:{...vision,automatic:true,alternatives:[{...imageAlt,requiresCloudConsent:false},cf],fallback:{...route('groq',env.GROQ_VISION_MODEL||'qwen/qwen3.8-27b'),on:['AI_RATE_LIMIT','AI_BUSY','AI_TIMEOUT'],maxAttempts:1}}, machine:{...vision,automatic:true,alternatives:[imageAlt,cf]}, label:{...vision,automatic:true,alternatives:[imageAlt,cf]}, weeklyWorkouts:{...groq,automatic:true,alternatives:[{...vision,requiresCloudConsent:true},{...cf,model:'@cf/mistralai/mistral-small-3.1-24b-instruct'}]},
     listen:route('groq',env.GROQ_SPEECH_MODEL || 'whisper-large-v3-turbo'),
     speak:route('gemini',env.GEMINI_TTS_MODEL || 'gemini-3.8-flash-lite-tts'),
   }};
@@ -79,7 +79,7 @@ export function createGeminiProvider({env=process.env,fetchImpl=fetch}={}) {
 const gemini=createGeminiProvider();
 export async function chat(system,user,json=false,options={}) {
   const feature=options.feature || 'coach';
-  if(['photo','label'].includes(feature)||options.routingTask==='weekly')return automaticRouter24(system,user,json,options);
+  if((['coach','coach_deep'].includes(feature)&&options.cloudFallbackConsent===true)||['photo','machine','label'].includes(feature)||options.routingTask==='weekly')return automaticRouter24(system,user,json,options);
   const route=requireRoute(feature),deadline=options.deadline??Date.now()+75000;
   let value;
   if(route.provider==='groq') {
@@ -193,7 +193,7 @@ export function createAutomaticRouter24({env=process.env,fetchImpl=fetch,now=()=
           if(data?.choices?.[0]?.finish_reason!=='stop')throw new ServiceError('La respuesta de IA está incompleta.',502,'AI_INCOMPLETE');
           value=data.choices[0].message?.content;
         }else{
-          const data=await requestJson(workerUrl24(env)+(feature==='weeklyWorkouts'?'/v1/text':'/v1/food-photo'),{Authorization:'Bearer '+env.VERA_CF_WORKER_SECRET},options.cloudflareRequest?{system:options.cloudflareRequest.system,user:options.cloudflareRequest.user??user,json:true,maxTokens:options.cloudflareRequest.maxTokens}:{system,user,json,maxTokens:Math.min(options.maxTokens||5000,5000)},callOptions);
+          const data=await requestJson(workerUrl24(env)+(['weeklyWorkouts','coach','coach_deep'].includes(feature)?'/v1/text':'/v1/food-photo'),{Authorization:'Bearer '+env.VERA_CF_WORKER_SECRET},options.cloudflareRequest?{system:options.cloudflareRequest.system,user:options.cloudflareRequest.user??user,json:true,maxTokens:options.cloudflareRequest.maxTokens}:{system,user,json,maxTokens:Math.min(options.maxTokens||5000,5000)},callOptions);
           value=data.text;
         }
         if(typeof value!=='string'||!value.trim()||value.length>100000)throw new ServiceError('Respuesta de IA vacía o incompleta.',502,'AI_INCOMPLETE');
