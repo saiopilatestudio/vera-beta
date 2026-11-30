@@ -11,7 +11,7 @@ try{
  assert.equal((await post('/workouts/weekly',{week})).status,401);assert.equal((await post('/workouts/weekly',{week},alice.token)).status,403);
  for(const user of [alice,bob])await rows('INSERT INTO google_links23 VALUES(?,?,?,?)',user.id,user.id,'test@example.invalid',Date.now());
  assert.equal((await post('/workouts/weekly',{week},alice.token)).status,422);assert.equal(calls,0);assert.equal(await quota(alice.id),0);
- const profile={introduced:true,goal:'Fuerza',level:'Principiante',days:3,time:45,eq:['Mancuernas']};const saved=await post('/profile-sync',{updates:Object.entries(profile).map(([key,value])=>({field:'profile.'+key,rev:0,value}))},alice.token);assert.equal(saved.status,200);assert.equal(saved.data.accepted.length,6);
+ const profile={introduced:true,goal:'Ganar masa muscular',level:'Principiante',days:3,time:'Tarde',eq:['Mancuernas']};const saved=await post('/profile-sync',{updates:Object.entries(profile).map(([key,value])=>({field:'profile.'+key,rev:0,value}))},alice.token);assert.equal(saved.status,200);assert.equal(saved.data.accepted.length,6);
  await rows('INSERT INTO quota(uid,day,n) VALUES(?,?,?)',alice.id,new Date().toISOString().slice(0,10),100000);
  const first=await post('/workouts/weekly',{week},alice.token);assert.equal(first.status,200);assert.equal(first.data.cached,false);assert.equal(first.data.plan.days.length,7);assert.equal(first.data.plan.days.filter(d=>d.type==='training').length,3);assert.equal(first.data.plan.days[0].exercises[0].previous,null);assert.equal(await quota(alice.id),1);assert.equal(calls,1);assert.equal((await rows('SELECT count(*) AS n FROM diary_sync WHERE uid=?',alice.id))[0].n,0);
  assert.equal((await post('/workouts/weekly',{week},alice.token)).data.cached,true);assert.equal((await post('/workouts/weekly',{week,readOnly:true},alice.token)).data.cached,true);assert.equal(calls,1);assert.equal(await quota(alice.id),1);
@@ -37,9 +37,17 @@ try{
  assert.deepEqual((await generate249({readOnly:true})).days,edited.days);
  const second=await generate249({request:'Aumenta la carga de ejercicios el lunes',editDate:'',editBase:edited.generatedAt});
  assert.ok(sets(second)>sets(edited));
+ for(const d of first249.days)for(const e of d.exercises){assert.ok(e.sets>=3&&e.sets<=4);assert.equal(e.setReps.length,e.sets);}
+ assert.ok(first249.days[0].exercises.some(e=>e.setReps.join('/')==='10/10/10'));
+ assert.ok(second.days[0].exercises.some(e=>e.setReps.join('/')==='12/12/10/8'));
  const chosen=second.days[0].exercises[0];
  const weighted=await generate249({request:'Sube '+chosen.name+' a 24 kg el lunes',editDate:week,editBase:second.generatedAt});
  assert.equal(weighted.days[0].exercises.find(e=>e.id===chosen.id).requestedKg,24);
  assert.equal((await generate249({readOnly:true})).days[0].exercises.find(e=>e.id===chosen.id).requestedKg,24);
+ const pyramid=await generate249({request:'El lunes haz 4 x 12 12 10 8',editDate:week,editBase:weighted.generatedAt});
+ for(const e of pyramid.days[0].exercises)assert.deepEqual(e.setReps,[12,12,10,8]);
+ const fixed=await generate249({request:'El lunes haz 3x10',editDate:week,editBase:pyramid.generatedAt});
+ for(const e of fixed.days[0].exercises)assert.deepEqual(e.setReps,[10,10,10]);
+ assert.deepEqual((await generate249({readOnly:true})).days,fixed.days);
  console.log('PASS four unique chest and triceps movements, Monday, real edit, repeat and read-back');
 }finally{globalThis.fetch=realFetch;await new Promise(r=>server.close(r));db.close();await rm(dir,{recursive:true,force:true,maxRetries:10,retryDelay:100});}

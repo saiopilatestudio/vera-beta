@@ -5,7 +5,7 @@ const category={chest:'chest',triceps:'triceps',lats:'back','middle back':'back'
 const groupOf=item=>category[(item.primaryMuscles||item.muscles||[])[0]];
 const normalize=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const fail=message=>{throw new ServiceError(message,422,'WORKOUT_RULE');};
-const total=(day,metric)=>day.exercises.reduce((n,e)=>n+(metric==='sets'?e.sets:e.sets*e.reps[0]),0);
+const total=(day,metric)=>day.exercises.reduce((n,e)=>n+(metric==='sets'?e.sets:(e.setReps?.reduce((sum,r)=>sum+r,0)??e.sets*e.reps[0])),0);
 
 export function applyTrainingRules249(plan,{pool,previous,completedDates,editDate,request,required,explicit,profile,reduced,recentSessions=[]}){
  if(plan.status!=='ready')return plan;
@@ -32,6 +32,7 @@ export function applyTrainingRules249(plan,{pool,previous,completedDates,editDat
  }
  for(const session of [...recentSessions].sort((a,b)=>a.date.localeCompare(b.date)))if(session.date<monday.date)remember(session.date,session.movements.map(m=>m[0]));
  const floors={...previous?.volumeTargets};
+ const setTargets={...previous?.setTargets};
  const weightTargets={...previous?.weightTargets};
  for(const day of days){
   if(day.type!=='training')continue;
@@ -70,13 +71,40 @@ export function applyTrainingRules249(plan,{pool,previous,completedDates,editDat
    }
   }
   if(locked.some(e=>!movements.some(m=>m.id===e.id)))fail('La sesión no admite todos los ejercicios seleccionados con la distribución solicitada.');
-  const baseline=!reduced&&/m[uú]scul|masa|hipertrof/i.test(profile?.goal||'')?Math.min(24,Math.floor(Number(profile.time||45)/3)):movements.length;
-  const target=Math.min(24,Math.max(movements.length,baseline,total(day,'sets'),floors[day.date]?.sets||0));
-  for(const e of movements)e.sets=1;
-  for(let i=movements.length;i<target;i++)movements[(i-movements.length)%movements.length].sets++;
+  const minutes=Number.parseInt(profile?.time,10);
+  // Older profiles store the preferred time of day in this field.
+  const knownVolume=recentSessions.find(session=>session.sets>0)?.sets;
+  const volume=Number.isFinite(minutes)&&minutes>0?Math.floor(minutes/3):knownVolume||0;
+  const minimum=reduced?2:3, maximum=reduced?3:4;
+  const target=Math.min(maximum*movements.length,Math.max(minimum*movements.length,volume,total(day,'sets'),floors[day.date]?.sets||0));
+  const ordered=movements.map((_,i)=>movements[Math.floor(i/2)+(i%2)*4]);
+  for(const e of movements)e.sets=minimum;
+  for(let i=minimum*movements.length;i<target;i++)ordered[(i-minimum*movements.length)%ordered.length].sets++;
   day.exercises=movements;
-  if(floors[day.date]?.reps){let i=0;while(total(day,'reps')<floors[day.date].reps){const e=movements[i++%movements.length];if(i>movements.length*30)break;if(e.reps[0]<30)e.reps=[e.reps[0]+1,Math.max(e.reps[0]+1,e.reps[1])];}}
-day.title=focus.map(g=>groups[g]).join(' y ');day.reason='Cuatro ejercicios distintos por grupo principal.';
+  for(const e of movements){
+   const previousExercise=previous?.days.find(d=>d.date===day.date)?.exercises.find(x=>x.id===e.id);
+   const scheme=previousExercise?.setReps;
+   if(scheme?.length===e.sets)e.setReps=[...scheme];
+   else e.setReps=e.sets===4?[12,12,10,8]:Array(e.sets).fill(10);
+  }
+  for(const e of movements){
+   const saved=setTargets[day.date]?.[e.id];
+   if(saved?.length){e.setReps=[...saved];e.sets=saved.length;}
+  }
+  if(day.date===editDate && explicit){
+   const match=normalize(request).match(/\b([234])\s*[x×]\s*(\d{1,2}(?:[ /,–-]+\d{1,2}\b)*)/);
+   if(match){
+    const count=Number(match[1]), numbers=match[2].trim().split(/[ /,–-]+/).map(Number);
+    if(numbers.length!==1&&numbers.length!==count||numbers.some(n=>n<1||n>30))fail('Indica una cifra común o una cifra de repeticiones por serie.');
+    const selected=movements.filter(e=>normalize(request).includes(normalize(e.name)));
+    for(const e of selected.length?selected:movements){e.sets=count;e.setReps=numbers.length===1?Array(count).fill(numbers[0]):[...numbers];}
+    setTargets[day.date]={...setTargets[day.date],...Object.fromEntries((selected.length?selected:movements).map(e=>[e.id,e.setReps]))};
+    floors[day.date]={sets:total(day,'sets')};
+    plan.adaptation=day.date+' · '+count+' series: '+numbers.join(' / ')+' repeticiones.';
+   }
+  }
+  for(const e of movements)e.reps=[Math.min(...e.setReps),Math.max(...e.setReps)];
+  day.title=focus.map(g=>groups[g]).join(' y ');day.reason='Cuatro ejercicios distintos por grupo principal.';
  }
  if(explicit&&editDate&&previous){
   const old=previous.days.find(d=>d.date===editDate),day=days.find(d=>d.date===editDate);
@@ -95,23 +123,25 @@ day.title=focus.map(g=>groups[g]).join(' y ');day.reason='Cuatro ejercicios dist
    if(value<=0||value>2000||value===prior)fail('La carga debe ser válida y distinta de la anterior.');
    weightTargets[editDate]={...weightTargets[editDate],[exercise.id]:value};
    exercise.requestedKg=value;plan.adaptation=exercise.name+' · carga solicitada: '+value+' kg.';
-  }else if(/(?:aument|sub[ei]|mas (?:carga|intensidad|volumen|series)|increment)/.test(text)){
+  }else if(!/\b[234]\s*[x×]/.test(text)&&/(?:aument|sub[ei]|mas (?:carga|intensidad|volumen|series)|increment)/.test(text)){
    if(/\b(?:kg|kilos?|kilogramos?|peso)\b/.test(text))fail('Para cambiar kilos, indica la carga de cada ejercicio al registrar sus series. La tabla ajusta series y repeticiones.');
    const before=total(old,'sets');
-   while(total(day,'sets')<=before&&total(day,'sets')<24){const e=day.exercises.reduce((a,b)=>a.sets<=b.sets?a:b);e.sets++;}
+   while(total(day,'sets')<=before&&total(day,'sets')<day.exercises.length*4){const e=day.exercises.reduce((a,b)=>a.sets<=b.sets?a:b);e.sets++;e.setReps=[12,12,10,8].slice(0,e.sets);}
    if(total(day,'sets')<=before){
     const floor=total(old,'reps');
-    while(total(day,'reps')<=floor){const e=day.exercises.find(x=>x.reps[0]<30);if(!e)fail('Esta sesión ya está en el límite de la tabla.');e.reps=[e.reps[0]+1,Math.max(e.reps[0]+1,e.reps[1])];}
+    while(total(day,'reps')<=floor){const e=day.exercises.find(x=>x.setReps.some(r=>r<30));if(!e)fail('Esta sesión ya está en el límite de la tabla.');e.setReps[e.setReps.findIndex(r=>r<30)]++;}
     plan.adaptation=editDate+' · Repeticiones mínimas de la sesión: '+floor+' → '+total(day,'reps')+'.';
    }else plan.adaptation=editDate+' · Series propuestas: '+before+' → '+total(day,'sets')+'.';
+   setTargets[editDate]=Object.fromEntries(day.exercises.map(e=>[e.id,e.setReps]));
    floors[editDate]={sets:total(day,'sets'),reps:total(day,'reps')};
   }
-  const prescription=d=>JSON.stringify(d.exercises.map(e=>[e.id,e.sets,e.reps,e.rir,e.restSeconds,e.requestedKg]));
+  for(const e of day.exercises)e.reps=[Math.min(...e.setReps),Math.max(...e.setReps)];
+  const prescription=d=>JSON.stringify(d.exercises.map(e=>[e.id,e.sets,e.setReps,e.reps,e.rir,e.restSeconds,e.requestedKg]));
   if(prescription(old)===prescription(day))fail('La propuesta repite exactamente la sesión guardada. La tabla sigue igual.');
  }
  plan.summary='Semana organizada por grupos musculares. Los lunes empiezan con pecho y tríceps.';
  if(!explicit||!editDate)plan.adaptation='Revisa los ejercicios y las series de cada día.';
  for(const day of days)if(!completedDates.includes(day.date))for(const e of day.exercises){const kg=weightTargets[day.date]?.[e.id];if(Number.isFinite(kg))e.requestedKg=kg;}
- plan.weightTargets=weightTargets;plan.volumeTargets=floors;plan.rulesVersion=249;
+ plan.setTargets=setTargets;plan.weightTargets=weightTargets;plan.volumeTargets=floors;plan.rulesVersion=249;
  return plan;
 }

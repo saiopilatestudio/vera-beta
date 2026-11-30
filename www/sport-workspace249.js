@@ -151,11 +151,13 @@ const VeraTrainingDesk249=(()=>{
     return raw.map(e=>{
       const name=String(e.name||'').trim(),sets=Number(e.sets),reps=Number(Array.isArray(e.reps)?e.reps[0]:e.reps),rest=Number(e.restSeconds??90);
       if(!name||name.length>100||!Number.isInteger(sets)||sets<1||sets>50||!Number.isInteger(reps)||reps<1||reps>300||!Number.isInteger(rest)||rest<5||rest>1800)throw Error('Revisa el ejercicio, las series, las repeticiones y el descanso.');
-      return {name,sets,reps,restSeconds:rest,equipment:String(e.equipment||'').slice(0,80),group:String(e.group||'').trim().slice(0,20),muscle:String(e.muscle||'').trim().slice(0,50),space:String(e.space||'').trim().slice(0,50)};
+      const setReps=e.setReps;
+      if(setReps&&(!Array.isArray(setReps)||setReps.length!==sets||setReps.some(n=>!Number.isInteger(n)||n<1||n>300)))throw Error('Revisa las repeticiones de cada serie.');
+      return {name,sets,reps,...(setReps?{setReps}:{}),restSeconds:rest,equipment:String(e.equipment||'').slice(0,80),group:String(e.group||'').trim().slice(0,20),muscle:String(e.muscle||'').trim().slice(0,50),space:String(e.space||'').trim().slice(0,50)};
     });
   }
-  function lines(list){return list.map(e=>[e.name,e.sets,e.reps,e.restSeconds,e.group,e.equipment,e.muscle,e.space].join(' | ')).join('\n');}
-  function parse(raw){return movements(raw.trim().split('\n').filter(Boolean).map(line=>{const [name,sets,reps,restSeconds,group,equipment,muscle,space]=line.split('|').map(v=>v.trim());return {name,sets,reps,restSeconds,group,equipment,muscle,space};}));}
+  function lines(list){return list.map(e=>[e.name,e.sets,e.setReps?.join('/')??e.reps,e.restSeconds,e.group,e.equipment,e.muscle,e.space].join(' | ')).join('\n');}
+  function parse(raw){return movements(raw.trim().split('\n').filter(Boolean).map(line=>{const [name,sets,reps,restSeconds,group,equipment,muscle,space]=line.split('|').map(v=>v.trim());const sequence=reps?.includes('/')?reps.split('/').map(Number):null;return {name,sets,reps:sequence?.[0]??reps,setReps:sequence,restSeconds,group,equipment,muscle,space};}));}
   function sequence(items){
     const order=[],groups=new Set();
     for(const [i,e] of items.entries()){
@@ -167,7 +169,7 @@ const VeraTrainingDesk249=(()=>{
     return order;
   }
   function templateBook(){return s.templates249||[];}
-  function stage(items){$('sessionLines249').value=lines(items);$('sessionComparison249').textContent=items.map(e=>e.name+' · '+e.sets+' × '+e.reps).join('\n');}
+  function stage(items){$('sessionLines249').value=lines(items);$('sessionComparison249').textContent=items.map(e=>e.name+' · '+e.sets+' × '+(e.setReps?.join('/')??e.reps)).join('\n');}
   function sourceDay(){return workoutPlan24?.days.find(d=>d.date===$('sessionDay249').value);}
   function fromPlan(){
     try{const day=sourceDay();stage(movements(day?.exercises.map(e=>({...e,muscle:e.group,group:''}))));$('sessionTitle249').value=day.title;}catch(e){msg(e.message);}
@@ -201,7 +203,7 @@ const VeraTrainingDesk249=(()=>{
         if(space&&e.space&&e.space.toLowerCase()!==space)continue;
         if(equipment&&e.equipment&&!equipment.split(',').some(t=>e.equipment.toLowerCase().includes(t.trim())))continue;
         const cost=45+e.restSeconds,sets=Math.min(e.sets,intensity==='Ligera'?2:e.sets,Math.floor(remaining/cost));
-        if(sets>0){items.push({...e,sets});remaining-=sets*cost;}
+        if(sets>0){items.push({...e,sets,setReps:e.setReps?.slice(0,sets)});remaining-=sets*cost;}
       }
       if(!items.length)throw Error('Con esas condiciones no cabe una serie. Revisa tiempo y material.');
       stage(items);$('sessionComparison249').textContent='Propuesta local para esta sesión · '+mins+' minutos\n'+before.map(e=>e.name+' · '+e.sets+' → '+(items.find(v=>v.name===e.name)?.sets||0)+' series').join('\n');
@@ -229,7 +231,7 @@ const VeraTrainingDesk249=(()=>{
       (item?'<h4>'+safe(item.name)+(item.group?' · '+safe(item.group)+' · ronda '+current.round:'')+'</h4>'+
       field('activeKg249','Carga (kg)',previous?trainingLoad14(previous).enteredKg??'':'','number','min="0" max="2000" step="any"')+
       selectField('activeMode249','Modo de carga',['total','side','assistance'],previous?trainingLoad14(previous).mode:'total')+
-      field('activeReps249','Repeticiones',previous?.reps?.at(-1)??item.reps,'number','min="1" max="300"')+
+      field('activeReps249','Repeticiones',item.setReps?.[current.round-1]??item.reps,'number','min="1" max="300"')+
       field('activeRir249','RIR opcional','','number','min="0" max="10"')+
       '<button class="primary" onclick="VeraTrainingDesk249.saveSet()">Confirmar serie y avanzar</button>':'<p>Secuencia completada.</p>')+
       '<button onclick="VeraTrainingDesk249.finish()">Cerrar sesión</button></section>';

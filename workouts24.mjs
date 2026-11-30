@@ -134,7 +134,7 @@ export async function weeklyWorkout24(uid,input,{db,ask=chat,beforeGenerate=asyn
  const dates=weekDates21(input.week);if(input.request!==undefined&&(!text(input.request,1500,false)||/data:(?:image|audio)/i.test(input.request)))throw fail('La petición debe tener hasta 1500 caracteres.');
  await init(db);const old=(await query(db,'SELECT signature,request,plan FROM workout_weeks24 WHERE uid=? AND week=?',uid,input.week))[0],previous=old?JSON.parse(old.plan):null;
  const request=input.request===undefined?(previous?.weeklyRequest??old?.request??''):input.request.trim();
- const context=await workoutContext24(db,uid,input.week),contextDigest=digest({rules:input.rulesVersion===249?249:24,context,cloudFallbackConsent:input.cloudFallbackConsent===true});
+ const context=await workoutContext24(db,uid,input.week),contextDigest=digest({rules:input.rulesVersion===249?2491:24,context,cloudFallbackConsent:input.cloudFallbackConsent===true});
  if(input.history249===true||input.restore249!==undefined)return workoutHistory249({db,uid,week:input.week,input,current:old,contextDigest,fail});
  if(input.readOnly===true)return {plan:previous,request:old?.request||'',cached:!!old,stale:!!old&&previous.contextDigest!==contextDigest,inputSignature:old?.signature||null};
  const customExercises=validateCustomExercises245(input.customExercises??previous?.customExercises??[],context);
@@ -149,7 +149,7 @@ export async function weeklyWorkout24(uid,input,{db,ask=chat,beforeGenerate=asyn
  const completedDates=context.trainingEvidence.recentSessions.map(x=>x.date).filter(date=>dates.includes(date)&&previous?.days?.some(d=>d.date===date));
  if(input.trainingDays===undefined&&editDate&&!/\b([1-7]|un|uno|una|dos|tres|cuatro|cinco|seis|siete)\s+(?:dias?|sesiones?)\b/.test(normalized(request)))intent.trainingDays=previous?.trainingDays??Number(context.profile.days);
  intent.trainingDays=Math.max(intent.trainingDays,completedDates.length);
- const signatureFor=ctx=>digest({version:31,rules:input.rulesVersion===249?249:24,cloudFallbackConsent:input.cloudFallbackConsent===true,week:input.week,request,context:ctx,intent,customExercises,exerciseIds,completedDates,base:editDate?old?.plan:null});
+ const signatureFor=ctx=>digest({version:31,rules:input.rulesVersion===249?2491:24,cloudFallbackConsent:input.cloudFallbackConsent===true,week:input.week,request,context:ctx,intent,customExercises,exerciseIds,completedDates,base:editDate?old?.plan:null});
  const signature=signatureFor(context);
  if(old&&!(input.rulesVersion===249&&input.request!==undefined&&input.editBase===previous.generatedAt)&&(!input.rulesVersion||previous.rulesVersion===input.rulesVersion)&&(old.signature===signature||(input.request===undefined&&input.editDate===undefined&&input.trainingDays===undefined&&input.customExercises===undefined&&input.exerciseIds===undefined&&previous.contextDigest===contextDigest)||(editDate&&(input.trainingDays===undefined||intent.trainingDays===previous.trainingDays)&&input.customExercises===undefined&&input.exerciseIds===undefined&&previous.lastEdit?.date===editDate&&previous.lastEdit?.request===request&&previous.contextDigest===contextDigest)))return {plan:previous,request:old.request,cached:true,stale:false,inputSignature:old.signature};
  if(editDate&&(!previous||previous.status!=='ready'||previous.days?.length!==7||previous.days.some((d,i)=>d.date!==dates[i])))throw fail('Primero genera una tabla para esta semana; aún no hay una sesión guardada que editar.',409,'WORKOUT_EDIT_BASE');
