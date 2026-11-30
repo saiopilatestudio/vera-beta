@@ -1,7 +1,7 @@
 const VeraJournal=(()=>{
  let running=null,timer=null,lastError='',sessionView=null;
  const profileKeys=['name','goal','criteria','likes','age','height','weight','level','days','time','eq','introduced','waterGoalMl'];
- const stateKeys=['plan','weeklyPlan21','autoPlan21','gym','gyms','machines','memory','expiry','supplementUnits','dailySupplements248','foodCoverage248','recipes248','coachMode','need'];
+ const stateKeys=['plan','weeklyPlan21','autoPlan21','gym','gyms','machines','memory','expiry','supplementUnits','dailySupplements248','foodCoverage248','nutritionSources249','foodCoverageNote249','recipes248','coachMode','need'];
  const signature=value=>JSON.stringify(value??null),clone=value=>JSON.parse(signature(value));
  function fields(){const values={};for(const key of profileKeys)if(Object.hasOwn(s.profile,key))values['profile.'+key]=s.profile[key];for(const key of stateKeys)if(Object.hasOwn(s,key)){
   if(!s.profileRevisions21?.[key]&&((key==='plan'&&s[key]==='')||(key==='memory'&&s[key]?.length===0)))continue;
@@ -15,12 +15,13 @@ const VeraJournal=(()=>{
    [...new Set([...Object.keys(localFields),...Object.keys(fieldBase)])].filter(key=>signature(localFields[key])!==(fieldBase[key]?.raw??'null')).length;
  }
  function body(){const count=pending(),conflicts=s.syncConflicts21||[];
-  return '<h3>Guardado de tu cuenta</h3><p role=status>'+(stateWriteError?safe(stateWriteError):running?'Sincronizando registros y perfil…':count?count+' cambios pendientes de confirmar en el servidor.':s.diaryLastSync?'Guardado en tu cuenta · '+safe(new Date(s.diaryLastSync).toLocaleString('es-ES')):'Recuperando el diario y perfil de tu cuenta.')+'</p>'+(lastError?'<p>'+safe(lastError)+'</p>':'')+
-   btn('Comprobar guardado','VeraJournal.sync()')+'<small>Registros, perfil y datos autorizados de Health Connect se sincronizan automáticamente con tu cuenta. Fotos y conversaciones permanecen en este dispositivo.</small>'+conflicts.map((c,i)=>'<details><summary>Revisar dos cambios: '+safe(c.kind==='record'?(c.local?.note||c.remote?.note||c.key):c.key)+'</summary><p>Hay cambios en dos dispositivos. Conservamos ambas versiones hasta que elijas.</p><p>Este dispositivo: '+safe(signature(c.local))+'</p><p>Cuenta: '+safe(signature(c.remote))+'</p>'+btn('Conservar este dispositivo','VeraJournal.resolve('+i+',false)')+btn('Usar versión de la cuenta','VeraJournal.resolve('+i+',true)')+'</details>').join('');
+  return '<h3>Guardado de tu cuenta</h3><p role=status>'+(stateWriteError?safe(stateWriteError):running?'Sincronizando registros y perfil…':count?'Guardado en este dispositivo · '+count+' cambios pendientes de sincronizar.':s.diaryLastSync?'Guardado en tu cuenta · '+safe(new Date(s.diaryLastSync).toLocaleString('es-ES')):'Recuperando el diario y perfil de tu cuenta.')+'</p>'+(lastError?'<p>'+safe(lastError)+'</p>':'')+
+   btn('Comprobar guardado','VeraJournal.sync()')+historyPanel249()+'<small>Registros, perfil y datos autorizados de Health Connect se sincronizan automáticamente con tu cuenta. Fotos y conversaciones permanecen en este dispositivo.</small>'+conflicts.map((c,i)=>'<details><summary>Revisar dos cambios: '+safe(c.kind==='record'?(c.local?.note||c.remote?.note||c.key):c.key)+'</summary><p>Hay cambios en dos dispositivos. Conservamos ambas versiones hasta que elijas.</p><p>Este dispositivo: '+safe(signature(c.local))+'</p><p>Cuenta: '+safe(signature(c.remote))+'</p>'+btn('Conservar este dispositivo','VeraJournal.resolve('+i+',false)')+btn('Usar versión de la cuenta','VeraJournal.resolve('+i+',true)')+'</details>').join('');
  }
  function status(){return '<section class=sync14 id=syncStatus21>'+body()+'</section>';}
  function panel(){return status();}
- function refresh(){const target=$('syncStatus21');if(target)target.innerHTML=body();}
+ let lastBody249='',lastTarget249=null;
+ function refresh(){const target=$('syncStatus21');if(!target)return;const html=body();if(target===lastTarget249&&html===lastBody249)return;target.innerHTML=html;lastBody249=html;lastTarget249=target;}
  // Acknowledgements are local metadata writes, not a new user action: avoid
  // starting Health Connect or another plan request for every server reply.
  function persist(){markLogs();persistVeraState();}
@@ -51,7 +52,7 @@ const VeraJournal=(()=>{
    do{
     const batch=changes.slice(offset,offset+40);offset+=batch.length;
     const result=await api('diario',{updates:batch,cursor:cursor||''},false,{signal});if(!active())return false;
-    for(const a of result.accepted){const sent=batch.find(r=>r.id===a.id);if(sent)base[a.id]={rev:a.rev,raw:signature(sent.record)};}
+    for(const a of result.accepted){const sent=batch.find(r=>r.id===a.id);if(sent){const prior=base[a.id];if(prior?.raw && prior.raw!=='null' && signature(sent.record)!==prior.raw)remember249('record',a.id,JSON.parse(prior.raw),sent.record,'Guardado desde este dispositivo');base[a.id]={rev:a.rev,raw:signature(sent.record)};}}
     for(const row of [...result.records,...result.conflicts]){if(row.sleepCuts)(s.sleepExclusions246||={})[row.id]=row.sleepCuts;remote.set(row.id,row);}
     cursor=result.next;persist();
    }while(cursor||offset<changes.length);
@@ -123,11 +124,43 @@ const VeraJournal=(()=>{
   return false;
  }
  function resolve(index,useRemote){const entry=s.syncConflicts21?.[index];if(!entry)return;const raw=signature(entry.remote);
+  const now=entry.kind==='record'?s.logs.find(r=>r.id===entry.key):fieldValue(entry.key);
+  if(signature(now)!==signature(entry.local))return msg('El dato ha cambiado. Revisa ambas versiones antes de resolverlo.');
+  remember249(entry.kind,entry.key,useRemote?entry.local:entry.remote,useRemote?entry.remote:entry.local,useRemote?'Se conservó la versión de la cuenta':'Se conservó la versión del dispositivo');
+
   if(entry.kind==='record'){if(useRemote){const at=s.logs.findIndex(r=>r.id===entry.key);if(at>=0)s.logs.splice(at,1,...(entry.remote?[clone(entry.remote)]:[]));else if(entry.remote)s.logs.push(clone(entry.remote));}s.diaryRevisions[entry.key]={rev:entry.rev,raw};}
   else{if(useRemote)setField(entry.key,entry.remote);s.profileRevisions21[entry.key]={rev:entry.rev,raw};}
   s.syncConflicts21.splice(index,1);save();refresh();
  }
+ function remember249(kind,key,before,after,reason){
+  const entries=s.changeHistory249||[];const size=signature(before).length+signature(after).length;
+  if(size>100000)return;
+  const item={id:typeof crypto!=='undefined'&&crypto.randomUUID?crypto.randomUUID():String(Date.now())+'-'+Math.random().toString(36).slice(2),at:Date.now(),kind,key,before:clone(before),after:clone(after),reason};
+  s.changeHistory249=[...entries.slice(-29),item];
+ }
+ function historyPanel249(){
+  const entries=s.changeHistory249||[];
+  if(!entries.length)return '';
+  return '<details><summary>Historial de cambios de este dispositivo</summary>'+entries.slice().reverse().map(item=>{
+   const id=String(item.id);if(!/^[a-zA-Z0-9-]{1,90}$/.test(id))return '';
+   return '<details><summary>'+safe(new Date(item.at).toLocaleString('es-ES')+' · '+item.reason)+'</summary><p>Antes: '+safe(signature(item.before))+'</p><p>Después: '+safe(signature(item.after))+'</p>'+btn('Recuperar versión anterior',"VeraJournal.undo249('"+id+"')")+'</details>';
+  }).join('')+'</details>';
+ }
+ function undo249(id){
+  const item=(s.changeHistory249||[]).find(h=>h.id===id);if(!item)return;
+  if(blocked(item.kind,item.key))return msg('Resuelve primero el conflicto pendiente.');
+  const now=item.kind==='record'?s.logs.find(r=>r.id===item.key):fieldValue(item.key);
+  if(signature(now)!==signature(item.after))return msg('Este registro tiene cambios posteriores. Revisa su versión más reciente.');
+  if(!confirm('¿Recuperar esta versión en el diario de tu cuenta?'))return;
+  if(item.kind==='record'){
+   const i=s.logs.findIndex(r=>r.id===item.key),old=clone(item.before);
+   if(old?.source==='health'||now?.source==='health')return msg('Los datos importados se actualizan desde su origen.');
+   if(old && old.id!==item.key)return msg('La identidad del registro no coincide.');
+   if(i>=0)s.logs.splice(i,1,...(old?[old]:[]));else if(old)s.logs.push(old);
+  }else setField(item.key,item.before);
+  s.changeHistory249=s.changeHistory249.filter(h=>h.id!==id);save();refresh();
+ }
  window.addEventListener?.('online',()=>schedule(0));
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)schedule(0);});
- return {panel,sync,status,schedule,onSession,flush,pending,resolve,error:()=>lastError};
+ return {panel,sync,status,schedule,onSession,flush,pending,resolve,undo249,error:()=>lastError};
 })();

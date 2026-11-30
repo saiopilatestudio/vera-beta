@@ -9,7 +9,7 @@ async function googleRequest23(path,method='GET'){
 }
 async function refreshGoogle23(){
  if(!validSession||googleChecking23)return;const owner=sessionStorage.veraUser,token=sessionStorage.veraToken;googleChecking23=true;
- try{const result=await googleRequest23('/google/status');if(!googleActive23(owner,token))return;googleState23=result;googleOwner23=owner;googleToken23=token;googleError23='';}
+ try{const result=await googleRequest23('/google/status');if(!googleActive23(owner,token))return;googleState23=result;googleOwner23=owner;googleToken23=token;googleError23='';if(typeof offlineAccess249==='function')await offlineAccess249(owner,token,result.linked?true:'revoke');}
  catch(error){if(googleActive23(owner,token)){googleState23=null;googleOwner23=owner;googleToken23=token;googleError23=error.message;}}
  finally{googleChecking23=false;if(validSession){const current=googleActive23(owner,token),stamp=JSON.stringify([googleOwner23,googleToken23,googleState23,googleError23,healthAccess23()]);if(!current||stamp!==googleRenderStamp24){googleRenderStamp24=stamp;render();}if(current&&googleState23?.linked){exportHealth23();if(typeof requestHealth21==='function')requestHealth21(false,true);}}}
 }
@@ -47,7 +47,7 @@ function healthRecords23(logs,revisions,owner){
   const item={nutrients:{}};for(const [from,to]of [['kcal','value'],['protein','protein'],['carbs','carbs'],['fat','fat']]){const n=nutritionValue21(row,from);if(n!==null)item[to]=n;}
   for(const [key]of nutrientFields21){const n=nutritionValue21(row,key);if(n!==null)item.nutrients[key]=n;}if(Object.keys(item).length>1||Object.keys(item.nutrients).length)push('NUTRITION',item);
  }
- const water=row.kind==='Agua'?numberMetric21(row.value):row.kind==='Suplemento'?numberMetric21(row.mixingLiquid?.ml):null;if(water>0)push('HYDRATION',{value:water});
+ const water=row.kind==='Agua'?numberMetric21(row.value):row.kind==='Bebida'?drinkMl249(row):row.kind==='Suplemento'?numberMetric21(row.mixingLiquid?.ml):null;if(water>0)push('HYDRATION',{value:water});
  // Duration-only historical entries cannot provide reliable interval timestamps.
  if(Number.isFinite(row.start)&&Number.isFinite(row.end)&&row.end>row.start&&row.end<=now){
   if(row.kind==='Sueño'&&!Number(row.awakeMinutes))push('SLEEP',{end:row.end});

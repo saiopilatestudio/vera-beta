@@ -4,7 +4,7 @@
     name="viewport"
     content="width=device-width,initial-scale=1,viewport-fit=cover"
   /><meta name="theme-color" content="#f6f5ed" /><title>
-    Vera 2.4.8 beta
+    Vera 2.4.9 beta
   </title>
   <style>
     * {
@@ -552,11 +552,11 @@
   @media(max-width:370px){.stat-grid{grid-template-columns:1fr 1fr}.stat-grid>div:last-child{grid-column:span 2}}
   @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
   </style>
-  <meta name="vera-build" content="2.4.8 beta" />
-  <script src="state14.js"></script><script src="qr.js"></script><script src="session13.js"></script><script src="edition12.js"></script><script src="vision11.js"></script><script src="vera5.js"></script><script src="partners.js"></script><script src="edition10.js"></script><script src="list7.js"></script><script src="exercises-es22.js"></script><script src="catalog6.js"></script><script src="journal.js"></script><script src="privacy6.js"></script><script src="actions6.js"></script>
+  <meta name="vera-build" content="2.4.9 beta" />
+  <script src="record-schema249.js"></script><script src="state14.js"></script><script src="qr.js"></script><script src="session13.js"></script><script src="edition12.js"></script><script src="vision11.js"></script><script src="vera5.js"></script><script src="partners.js"></script><script src="edition10.js"></script><script src="list7.js"></script><script src="exercises-es22.js"></script><script src="catalog6.js"></script><script src="journal.js"></script><script src="privacy6.js"></script><script src="actions6.js"></script>
   
   <header>
-    <div class="brand14" role="img" aria-label="VERA Performance 2.4.8 beta"><span class="brandIcon14" aria-hidden="true"><img src="brand.png" alt=""></span><span class="brandText14" aria-hidden="true"><strong>VERA</strong><small>2.4.8 BETA</small></span></div>
+    <div class="brand14" role="img" aria-label="VERA Performance 2.4.9 beta"><span class="brandIcon14" aria-hidden="true"><img src="brand.png" alt=""></span><span class="brandText14" aria-hidden="true"><strong>VERA</strong><small>2.4.9 BETA</small></span></div>
     <div id="topTools" class="row">
       <button class="cameraShortcut" onclick="go('Cámara')">
         <svg
@@ -650,7 +650,8 @@
       if(typeof refreshHealthAfterAction21==='function')refreshHealthAfterAction21();
     }
     function msg(t) {
-      $("notice").textContent = stateReadError || stateWriteError || t;
+      const notice=$("notice"),text=stateReadError||stateWriteError||t;if(notice.textContent===text)return;notice.textContent=text;
+      if(text==='Tu plan guardado está listo.'){notice.innerHTML='Tu plan guardado está listo. <button type="button" onclick="this.parentNode.textContent=\'\'">Cerrar</button>';}
     }
     function go(t) {
       if (!validSession) {
@@ -752,7 +753,7 @@
       $("view").innerHTML =
         (parentTab ? '<button type="button" class="back245" onclick="go(\''+parentTab+'\')">‹ '+safe(sectionLabel)+'</button>' : "") +
         (tab === "Chat" || tab === "Hoy" ? "" : "<h1>" + safe(({Equipo:"Asesor",Juntos:"Comunidad"})[tab]||tab) + "</h1>") +
-        VeraPrivacy6.prompt() + (pages[tab] || convo)();
+        (typeof offlineStatus249==='function'?offlineStatus249():'') + VeraPrivacy6.prompt() + (pages[tab] || convo)();
       for(const button of $("nav").querySelectorAll("button")) if(button.classList.contains("primary")) button.setAttribute("aria-current","page");
       if (tab === "Chat")
         for (const section of $("view").querySelectorAll("section"))
@@ -762,7 +763,7 @@
 
     function versionInfo() {
       const origin = location.origin || "desconocido";
-      return '<details><summary>Diagnóstico técnico · Vera 2.4.8 beta</summary><p>Build: 248</p><p>Origen: '+safe(origin)+
+      return '<details><summary>Diagnóstico técnico · Vera 2.4.9 beta</summary><p>Build: 249</p><p>Origen: '+safe(origin)+
         '</p><p>Backend: '+safe(ACCOUNT_HOST)+'</p><p>IA: Groq y Gemini en la nube. Cloudflare Workers AI puede atender fotos y tablas cuando has autorizado el respaldo y está configurado.</p><p>Sesión autenticada: '+
         (sessionStorage.veraToken ? 'sí' : 'no')+'</p><p>El diario, perfil y salud autorizada se guardan automáticamente en tu cuenta cuando hay conexión. Fotos y conversaciones permanecen en este dispositivo.</p></details>';
     }
@@ -778,17 +779,21 @@
     }
     async function importVera(input) {
       if (!input.files?.[0])return;
+      const owner=sessionStorage.veraUser,token=sessionStorage.veraToken,original=s;
       try{
         if(input.files[0].size>10*1024*1024)throw Error('El respaldo supera 10 MB.');
         const d=JSON.parse(await input.files[0].text());
         if(d.format!=='vera-local-backup'||d.version!==1||!d.state||!Array.isArray(d.state.logs)||!Array.isArray(d.state.turns)||typeof d.state.profile!=='object')
           throw Error('Formato de respaldo no válido.');
-        if(!confirm('¿Reemplazar los datos LOCALES de este dispositivo por el respaldo? Esto no fusiona registros.'))return;
-        const restored=validateVeraState(d.state);
+        if(!sameVeraSession(owner,token,original))throw Error('La cuenta cambió durante la lectura.');
+        const restored=preparePortableBackup249(d.state);
+        if(!confirm('Restaurar '+restored.logs.length+' registros, '+restored.turns.length+' conversaciones y el perfil de '+(restored.profile.name||'tu copia')+' en esta cuenta? Se conservará una copia local anterior.'))return;
         // Sync revisions belong to this account/server, never to a portable backup.
         restored.diaryRevisions={};
         restored.profileRevisions21={};restored.syncConflicts21=[];
         const previous=s;
+        const rollbackKey=storageKey()+'.restorePrevious';
+        localStorage.setItem(rollbackKey,localStorage.getItem(storageKey())??JSON.stringify(previous));
         s=restored;
         try { render();localStorage.setItem(storageKey(),JSON.stringify(restored)); }
         catch(error){s=previous;render();throw error;}
@@ -802,7 +807,7 @@
         (typeof VeraAppearance248==='undefined'?'':VeraAppearance248.panel())+nickPanel()+VeraJournal.panel()+VeraPrivacy6.panel()+prefs() +
         versionInfo() +
         '<details><summary>Respaldo de mis datos</summary><p>Exporta una copia adicional de tus datos. El diario y el perfil se sincronizan automáticamente entre dispositivos de la misma cuenta cuando hay conexión; fotos y conversaciones son locales.</p>'+
-        btn("Exportar respaldo JSON", "exportVera()")+
+        btn("Exportar respaldo JSON", "exportVera()")+(localStorage.getItem(storageKey()+'.restorePrevious')?btn('Recuperar copia anterior','undoRestore249()'):'')+
         '<label>Restaurar respaldo<input type="file" accept="application/json,.json" onchange="importVera(this)"></label></details>' +
         "<details><summary>Mi cuenta</summary>" +
         accountPanel() +
@@ -1424,17 +1429,24 @@
       }
     }
     function confirmMeal() {
+      if(!draft)return msg("Selecciona una foto o abre el registro manual.");
+      for(const [i,x] of (draft.ingredients||[]).entries()){
+        const grams=$("ing"+i)?.value,name=$("ingName"+i)?.value??x.name;
+        if(grams==null||grams===''||!Number.isFinite(+grams)||+grams<0||+grams>10000||(+grams>0&&!name.trim()))return msg("Revisa el nombre y los gramos de los ingredientes.");
+      }
+      if(draft.ingredients?.length&&!draft.ingredients.some((x,i)=>+$("ing"+i).value>0))return msg("Indica la cantidad de al menos un ingrediente.");
       const v = $("kcal").value;
       if (!v || !Number.isFinite(+v) || +v < 0) return msg("Revisa la energía de la comida.");
       s.logs.push({
         kind: "Comida",
         date: day(),
         value: +v,
+        estimated:true,source:"Foto revisada",reference:"Estimación visual por porción",
         ...(draft.ingredients?.length ? ingredientValues() : {}),
         ingredients: (draft.ingredients || []).map((x, i) => ({
           ...x,
-          confirmedGrams: Number($("ing" + i).value),
-        })),
+          name:($("ingName"+i)?.value??x.name).trim(),confirmedGrams: Number($("ing" + i).value),
+        })).filter(x=>x.confirmedGrams>0),
         note:
           draft.description +
           " · " +
@@ -2279,9 +2291,9 @@
         "<section><h3>Ingredientes estimados</h3>" +
         draft.ingredients
           .map((x, i) =>
-            field(
+            field("ingName"+i,"Ingrediente "+(i+1),x.name,"text",'maxlength="200"')+field(
               "ing" + i,
-              safe(x.name) + " (g)",
+              "Cantidad consumida (g; 0 para excluir)",
               x.grams,
               "number",
               'min="0" step="any" oninput="ingredientTotal()"',
@@ -2296,6 +2308,7 @@
       for (const [i, x] of (draft?.ingredients || []).entries()) {
         const f =
           Math.max(0, +($("ing" + i)?.value || 0)) / Math.max(0.01, +x.grams);
+        if(!f)continue;
         for (const k in sums) {
           if(x[k]==null||x[k]===""||!Number.isFinite(Number(x[k])))sums[k]=null;
           else if(sums[k]!==null)sums[k]+=Math.max(0,Number(x[k]))*f;
@@ -2605,6 +2618,7 @@
     }
     function trainMachine(i) {
       let m = s.machines[i];
+      if(typeof VeraStrength249!=="undefined")return VeraStrength249.machine(m);
       kind = "Entrenamiento";
       s.gym = m.gym;
       save();
@@ -3059,7 +3073,7 @@
     if(!window.VeraNative)verifySession();
   </script>
 <link rel="stylesheet" href="perf6.css"><script src="perf6.js"></script><script src="metrics21.js"></script><script src="health21.js"></script><script src="planning21.js"></script><script src="nutrition22.js"></script><script src="nutrition24.js"></script><script src="food-photo24.js"></script><script src="online22.js"></script><script src="google23.js"></script><script src="session24.js"></script><script src="training23.js"></script><script src="sleep23.js"></script><script src="workouts24.js"></script><link rel="stylesheet" href="design22.css"><script src="design22.js"></script><link rel="stylesheet" href="design23.css"><link rel="stylesheet" href="training23.css"><link rel="stylesheet" href="workouts24.css">
-<script src="qr-generator24.js"></script><script src="gym-jam24.js"></script><link rel="stylesheet" href="gym-jam24.css">
+<script src="qr-generator24.js"></script><script src="gym-jam24.js"></script><script src="gym-groups249.js"></script><link rel="stylesheet" href="gym-jam24.css">
 <script src="sport24.js"></script><link rel="stylesheet" href="sport24.css">
-<script src="today244.js"></script><link rel="stylesheet" href="today244.css"><link rel="stylesheet" href="design245.css"><link rel="stylesheet" href="visual248.css"><script src="visual248.js"></script>
+<script src="today244.js"></script><link rel="stylesheet" href="today244.css"><link rel="stylesheet" href="design245.css"><link rel="stylesheet" href="visual248.css"><script src="visual248.js"></script><script src="sport-workspace249.js"></script>
 <script src="photo-return248.js"></script></html>

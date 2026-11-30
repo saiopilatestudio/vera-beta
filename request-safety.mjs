@@ -28,7 +28,7 @@ export function coachInput(d) {
   if (typeof d.question !== 'string' || !d.question.trim() || d.question.length > 8000) throw new ServiceError('Escribe una consulta de hasta 8000 caracteres.', 400, 'INVALID_QUESTION');
   if (d.mode != null && !["standard", "deep"].includes(d.mode)) throw new ServiceError("Selecciona el modo estándar o profundo.", 400, "INVALID_MODE");
   const result = { question: d.question, mode: d.mode || "standard" };
-  for (const key of ['profile','memory','logs','gyms','gym','equipment','machines','recovery','nutritionCoverage','nutritionSummary21','contextCoverage','currentPlan','history','plan','turns','date','today','timezone','context']) if (Object.hasOwn(d,key)) result[key] = cleanContext(d[key]);
+  for (const key of ['profile','memory','logs','gyms','gym','equipment','machines','recovery','nutritionCoverage','nutritionSummary21','dailySummary249','completeFoodDays','contextCoverage','currentPlan','history','plan','turns','date','today','timezone','context']) if (Object.hasOwn(d,key)) result[key] = cleanContext(d[key]);
   if (Buffer.byteLength(JSON.stringify(result)) > 100000) throw new ServiceError('El contexto es demasiado grande. Reduce los registros seleccionados.', 413, 'CONTEXT_TOO_LARGE');
   return result;
 }

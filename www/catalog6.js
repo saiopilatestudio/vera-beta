@@ -4,7 +4,7 @@ const muscleNames22={abdominals:'Abdominales',hamstrings:'Isquiotibiales',quadri
 const exerciseAliases245={Butterfly:['apertura máquina','aperturas máquina','aperturas pecho máquina','pec deck','peckdeck'],Triceps_Pushdown:['tríceps polea barra recta','tríceps barra'],Lying_Triceps_Press:['press francés barra Z'],Decline_Barbell_Bench_Press:['press declinado barra'],Decline_Dumbbell_Bench_Press:['press declinado mancuernas']};
 const spanishExercises22=exerciseRows.map(x=>({...x,name:typeof VeraExerciseNames22==='object'?(VeraExerciseNames22[x.id]||x.name):x.name,searchAliases:exerciseAliases245[x.id]||[],keywords:[x.name,x.keywords||'',...(exerciseAliases245[x.id]||[])].join(' '),primaryMuscles:x.primaryMuscles.map(m=>muscleNames22[m]||m)}));
 const titles={exercise:'Buscar ejercicio',food:'Buscar alimento o plato',supplement:'Buscar producto por marca o código'};
-function panel(t){type=t;revision++;completion24=null;return '<section><label>'+titles[t]+'<input id="lookup6" type="search" placeholder="'+(t==='exercise'?'Press banca, remo, sentadilla…':'Nombre, marca o EAN…')+'"></label>'+btn('Buscar','VeraCatalog.search()',true)+(t==='food'&&typeof foodProductForm24==='function'?btn('Añadir alimento desde su etiqueta','foodProductForm24({})'):'')+'<div id="results6" aria-live="polite"></div></section>';}
+function panel(t){type=t;revision++;completion24=null;return '<section><label>'+titles[t]+'<input id="lookup6" type="search" placeholder="'+(t==='exercise'?'Press banca, remo, sentadilla…':'Nombre, marca o EAN…')+'"></label>'+btn('Buscar','VeraCatalog.search()',true)+(t!=='exercise'&&typeof BarcodeDetector!=='undefined'?'<label>Leer código de barras<input type="file" accept="image/*" onchange="scanEAN249(this)"></label>':'')+(t==='food'&&typeof foodProductForm24==='function'?btn('Añadir alimento desde su etiqueta','foodProductForm24({})'):'')+'<div id="results6" aria-live="polite"></div></section>';}
 const clean=v=>String(v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').trim();
 const aliases={hipertrophy:"hypertrophy",nutrtition:"nutrition",mancuernas:'dumbbell',mancuerna:'dumbbell',pecho:'bench',banca:'bench',plano:'bench',inclinado:'incline',declinado:'decline',sentadilla:'squat',sentadillas:'squat',remo:'row',barra:'barbell',polea:'cable',jalon:'pulldown',dominadas:'pullup',aperturas:'flyes',laterales:'lateral',prensa:'press',piernas:'leg',maquina:'machine',muerto:'deadlift',hombros:'shoulder',multivitamin:'multivitaminico',glutamine:'glutamina',bcaas:'bcaa',creatine:'creatina',proteina:'whey'};
 function near(a,b){if(a===b)return true;if(Math.min(a.length,b.length)<4||Math.abs(a.length-b.length)>1)return false;let i=0,j=0,errors=0;while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++;continue;}if(++errors>1)return false;if(a.length>=b.length)i++;if(b.length>=a.length)j++;}return errors+a.length-i+b.length-j<=1;}
@@ -52,3 +52,17 @@ function pick(i){revision++;selected=items[i];const x=selected;
 function record(){const x=selected,l={date:day(),note:x.name,reference:x.url,catalogId:x.id,source:x.source};if(type==='supplement')return saveSupplement(x);if(type==='exercise'){try{Object.assign(l,{kind:'Entrenamiento',group:x.group,value:null},validateTraining14({exercise:x.name,enteredKg:$('kg6').value,reps:$('set6').value,mode:'total',rir:null}));}catch(e){return msg(e.message);}}else{const g=+$('grams6').value;if(!(Number.isFinite(g)&&g>0))return msg('Indica los gramos consumidos.');Object.assign(l,{kind:type==='food'?'Comida':'Suplemento',grams:g,note:x.name+' · '+g+' g',label:x.n});for(const [k,v] of Object.entries({value:'energy-kcal',protein:'proteins',carbs:'carbohydrates',fat:'fat'})){const n=x.n[v+'_100g'];l[k]=n==null?null:Number(n)*g/100;}}s.logs.push(l);save();render();msg('Registro guardado en este dispositivo. Pendiente de sincronizar.');}
 function fromPhoto(name){go('Alimentación');$('lookup6').value=name;search();}
 return {panel,search,pick,record,fromPhoto,selectForSupplement};})();
+
+async function scanEAN249(input){
+ const file=input.files?.[0],state=s,owner=sessionStorage.veraUser,field=$('lookup6');if(!file||!field)return;
+ let image;
+ try{
+  image=await createImageBitmap(file);
+  const codes=await new BarcodeDetector({formats:['ean_8','ean_13','upc_a','upc_e']}).detect(image);
+  if(s!==state||sessionStorage.veraUser!==owner||$('lookup6')!==field)return;
+  const ean=codes.find(x=>/^\d{8,14}$/.test(x.rawValue))?.rawValue;
+  if(!ean)return msg('El código no se pudo leer. Puedes escribir sus cifras.');
+  field.value=ean;VeraCatalog.search();
+ }catch{if(s===state&&$('lookup6')===field)msg('No se pudo leer la etiqueta. Introduce las cifras del código.');}
+ finally{image?.close();input.value='';}
+}

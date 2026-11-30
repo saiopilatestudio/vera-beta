@@ -17,7 +17,7 @@ function validateTraining14(input){
  return {exercise,date,kg,enteredKg,loadMode:mode,loadSchema:2,mode:{side:'Por lado',total:'Carga externa',assistance:'Asistencia'}[mode],reps,rir,trainingNote,note:[exercise,reps.join(' / ')+' rep.',mode==='assistance'?kg+' kg de asistencia':kg+' kg en total',mode==='side'?enteredKg+' kg por lado':'',rir!==null?'RIR '+rir:'',trainingNote].filter(Boolean).join(' · ')};
 }
 function trainingRows14(days){const start=new Date();start.setDate(start.getDate()-days+1);return s.logs.filter(x=>x.kind==='Entrenamiento'&&trainingDate14(x.date)&&x.date>=day(start));}
-function trainingVolume14(rows){return rows.reduce((sum,x)=>{const kg=trainingLoad14(x).externalKg;return sum+(Number.isFinite(kg)&&kg>=0?kg:0)*(Array.isArray(x.reps)?x.reps.reduce((n,r)=>n+(Number.isInteger(Number(r))&&r>0&&r<=300?Number(r):0),0):0);},0);}
+function trainingVolume14(rows,includeWarmups=false){return rows.filter(r=>includeWarmups||!r.setType||r.setType==="Trabajo").reduce((sum,x)=>{const kg=trainingLoad14(x).externalKg;return sum+(Number.isFinite(kg)&&kg>=0?kg:0)*(Array.isArray(x.reps)?x.reps.reduce((n,r)=>n+(Number.isInteger(Number(r))&&r>0&&r<=300?Number(r):0),0):0);},0);}
 const rirHelp14='RIR: repeticiones que crees que podrías hacer todavía con una técnica similar. Es una estimación; déjalo vacío si no lo sabes. No necesitas llegar al fallo para registrarlo.';
 function previousSet13(exercise) {
   const key = name => String(name || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
@@ -33,6 +33,7 @@ function restTime13() {
 function rest13(start) {
   const duration = Number($('restSeconds13').value);
   if(start && (!Number.isInteger(duration)||duration<5||duration>1800))return msg('Elige entre 5 y 1800 segundos.');
+  if(typeof VeraRest249!=='undefined'&&s.restClock249){if(start)VeraRest249.begin(null,duration);else VeraRest249.end();}
   if(start)s.restSeconds13=duration;
   s.restEnds13=start ? Date.now()+duration*1000 : 0;
   save(); $('restClock13').textContent=restTime13();

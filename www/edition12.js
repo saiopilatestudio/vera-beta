@@ -36,7 +36,7 @@ async function plate12(el){
  const prior=qr&&(s.machines||[]).find(m=>m.gym===gym&&m.qr===qr);
  machineDraft={...(prior||machineDraft||{}),...(qr?{qr}:{}),evidence:qr?'QR leído · '+qr:'Placa adjunta, pendiente de análisis con Gemini.'};
  showMachine();
- if(prior)return msg('Encontrada en tu inventario mediante QR. Revisa la ficha.');
+ if(prior){const at=s.machines.indexOf(prior);owner.insertAdjacentHTML('beforeend',btn('Entrenar en este puesto con mi última carga','trainMachine('+at+')'));return msg('Encontrada en tu inventario mediante QR. Revisa la ficha.');}
  if(machinePhoto)return identify();
  msg('Placa adjunta. Añade una foto de la máquina completa para analizar ambas con Gemini.');
 }

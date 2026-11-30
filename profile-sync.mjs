@@ -2,7 +2,7 @@ import { db, rows } from './storage.mjs';
 
 await rows('CREATE TABLE IF NOT EXISTS account_state(uid TEXT, field TEXT, rev INTEGER NOT NULL, data TEXT, PRIMARY KEY(uid,field))');
 const profileFields = new Set(['name','goal','criteria','likes','age','height','weight','level','days','time','eq','introduced','waterGoalMl']);
-const stateFields = new Set(['plan','weeklyPlan21','autoPlan21','gym','gyms','machines','memory','expiry','supplementUnits','dailySupplements248','foodCoverage248','recipes248','coachMode','need']);
+const stateFields = new Set(['plan','weeklyPlan21','autoPlan21','gym','gyms','machines','memory','expiry','supplementUnits','dailySupplements248','foodCoverage248','nutritionSources249','foodCoverageNote249','recipes248','coachMode','need']);
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const invalid = message => {throw Object.assign(Error(message),{status:422});};
 function weeklyPlan(value){
@@ -28,6 +28,8 @@ function validate(field, value) {
     }
   }
   safe(value);
+  if(field==='foodCoverageNote249'&&value!=null&&(!object(value)||Object.keys(value).length>366||Object.entries(value).some(([d,n])=>!/^\d{4}-\d\d-\d\d$/.test(d)||!['missing','unknown'].includes(n))))invalid('Estado alimentario no válido.');
+  if(field==='nutritionSources249'&&value!=null&&(!object(value)||Object.entries(value).some(([date,c])=>!/^\d{4}-\d\d-\d\d$/.test(date)||!object(c)||!['auto','diary','health'].includes(c.mode)||!Array.isArray(c.hidden)||c.hidden.some(id=>typeof id!=='string'||!/^[-a-zA-Z0-9_]{3,100}$/.test(id)))))invalid('Selección de fuentes no válida.');
   if(field==='recipes248'&&value!==null&&(!Array.isArray(value)||value.length>40||value.some(x=>!object(x)||!/^recipe_[a-z0-9-]{8,45}$/i.test(x.id)||typeof x.name!=='string'||!x.name.trim()||x.name.length>100||!Number.isFinite(x.servings)||x.servings<=0||!Array.isArray(x.ingredients)||!x.ingredients.length||x.ingredients.length>40||x.ingredients.some(i=>!object(i)||typeof i.name!=='string'||!Number.isFinite(i.count)||i.count<=0||!object(i.facts)||Object.values(i.facts).some(n=>!Number.isFinite(n)||n<0)))))invalid('Revisa los ingredientes y las raciones de la receta.');
   if(field==='foodCoverage248'&&value!==null&&(!Array.isArray(value)||value.length>366||value.some(d=>typeof d!=='string'||!/^\d{4}-\d\d-\d\d$/.test(d)||!Number.isFinite(+new Date(d+'T12:00:00Z'))||new Date(d+'T12:00:00Z').toISOString().slice(0,10)!==d)))invalid('Fechas de cobertura alimentaria no válidas.');
   if(field==='dailySupplements248' && value!==null){

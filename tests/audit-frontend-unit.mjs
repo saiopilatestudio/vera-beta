@@ -11,7 +11,7 @@ const document={getElementById:id=>nodes.get(id)||null,querySelectorAll:()=>[],a
 for(const id of ['topTools','nav','view','notice'])node(id);
 const ctx=vm.createContext({console,document,localStorage:storage,sessionStorage:{veraUser:'https://test/alice',veraToken:'token-a'},window:{VeraNative:{},setInterval(){}},location:{origin:'https://test',hostname:'test'},crypto:{randomUUID},setTimeout:()=>0,clearTimeout(){},setInterval(){},scrollTo(){},Date,URL,Blob,AbortSignal,AbortController,TextEncoder,confirm:()=>true,fetch:()=>{throw Error('Unexpected network access');}});
 const run=s=>vm.runInContext(s,ctx);
-const files=['state14.js','session13.js','edition12.js','vision11.js','vera5.js','partners.js','edition10.js','list7.js','exercises-es22.js','catalog6.js','journal.js','privacy6.js','actions6.js'];
+const files=['record-schema249.js','state14.js','session13.js','edition12.js','vision11.js','vera5.js','partners.js','edition10.js','list7.js','exercises-es22.js','catalog6.js','journal.js','privacy6.js','actions6.js'];
 for(const file of files)run(readFileSync(new URL(file,www),'utf8'));
 for(const [,inline] of html.matchAll(/<script>([\s\S]*?)<\/script>/g))run(inline);
 run(readFileSync(new URL('perf6.js',www),'utf8'));run(readFileSync(new URL('metrics21.js',www),'utf8'));run(readFileSync(new URL('health21.js',www),'utf8'));run(readFileSync(new URL('planning21.js',www),'utf8'));run('validSession=true');

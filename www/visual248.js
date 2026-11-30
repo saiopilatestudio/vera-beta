@@ -25,5 +25,6 @@ const VeraAppearance248=(()=>{
    '</select></label><label class="check"><input type="checkbox" '+(compact?'checked':'')+' onchange="VeraAppearance248.change(null,this.checked)">Vista compacta</label></details>';
  }
  apply();system.addEventListener?.('change',apply);
+ if(window.visualViewport){const resize=()=>document.documentElement.classList.toggle('keyboard249',window.innerHeight-window.visualViewport.height>140&&/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName));window.visualViewport.addEventListener('resize',resize);document.addEventListener('focusout',resize);}
  return {panel,change};
 })();

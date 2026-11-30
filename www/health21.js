@@ -30,7 +30,13 @@ function finishHealth21(request){
  const queued=healthQueued21;healthQueued21=null;
  if(queued&&sameVeraSession(queued.owner,queued.token,queued.state)){clearTimeout(healthFollowup21);healthFollowup21=setTimeout(()=>{healthFollowup21=null;if(sameVeraSession(queued.owner,queued.token,queued.state))requestHealth21(queued.permissions,true);},15000);}
 }
+function lastCategoryRead249(owner){
+ try{return JSON.parse(localStorage.getItem('vera.healthReads249.'+owner)||'{}')||{};}catch{return {};}
+}
 function healthTypeFinished21(request,type,error,count){
+ if(!error&&sameVeraSession(request.owner,request.token,request.state)){
+  try{const dates=lastCategoryRead249(request.owner);dates[type]=Date.now();localStorage.setItem('vera.healthReads249.'+request.owner,JSON.stringify(dates));}catch{}
+ }
  request.received.add(type);if(healthReadStatus21?.started===request.started){if(error)healthReadStatus21.errors[type]=error;else healthReadStatus21.counts[type]=count;}
  if(request.expected?.every(t=>request.received.has(t)))finishHealth21(request);
 }
@@ -150,7 +156,7 @@ function healthPanelData244(){
  return {title,detail,activityHtml,time,status};
 }
 function healthPanelMessage244(text){if(healthPanelActionState244)healthPanelActionState244.message=text;for(const id of ['todayHealth244','healthSync24']){const el=document.getElementById?.(id)?.querySelector?.('[data-health-message244]');if(el)el.textContent=text;}}
-function healthPanelStatusUpdate244(){const data=healthPanelData244();for(const id of ['todayHealth244','healthSync24']){const card=document.getElementById?.(id);if(!card)continue;for(const [selector,text]of [['[data-health-reading244]',data.title],['[data-health-detail244]',data.detail],['[data-health-time244]',data.time?'Última lectura · '+data.time:'']]){const el=card.querySelector?.(selector);if(el)el.textContent=text;}const list=card.querySelector?.('[data-health-activities244]');if(list&&list.innerHTML!==data.activityHtml)list.innerHTML=data.activityHtml;}if(healthPanelActionState244?.target==='refresh'&&sameVeraSession(healthPanelActionState244.owner,healthPanelActionState244.token,healthPanelActionState244.state)&&['read','partial'].includes(data.status.phase)){healthPanelMessage244(data.status.phase==='read'?'Lectura terminada. El detalle de las sesiones recibidas aparece en esta tarjeta.':'La lectura terminó con incidencias. Revisa el aviso de esta tarjeta.');}}
+function healthPanelStatusUpdate244(){const data=healthPanelData244();for(const id of ['todayHealth244','healthSync24']){const card=document.getElementById?.(id);if(!card)continue;for(const [selector,text]of [['[data-health-reading244]',data.title],['[data-health-detail244]',data.detail],['[data-health-time244]',data.time?'Última lectura · '+data.time:'']]){const el=card.querySelector?.(selector);if(el&&el.textContent!==text)el.textContent=text;}const list=card.querySelector?.('[data-health-activities244]');if(list&&list.innerHTML!==data.activityHtml)list.innerHTML=data.activityHtml;}if(healthPanelActionState244?.target==='refresh'&&sameVeraSession(healthPanelActionState244.owner,healthPanelActionState244.token,healthPanelActionState244.state)&&['read','partial'].includes(data.status.phase)){healthPanelMessage244(data.status.phase==='read'?'Lectura terminada. El detalle de las sesiones recibidas aparece en esta tarjeta.':'La lectura terminó con incidencias. Revisa el aviso de esta tarjeta.');}}
 function healthPanelAction244(action){
  if(!['fit','permissions','refresh'].includes(action))return;
  const previous=healthPanelActionState244;if(action==='refresh'&&previous?.target==='refresh'&&Date.now()-previous.started<600&&sameVeraSession(previous.owner,previous.token,previous.state))return;
@@ -167,9 +173,19 @@ function healthPanelAction244(action){
 }
 window.healthNavigationResult244=function(result){const request=healthPanelActionState244;if(!request||request.target!==result?.target||!sameVeraSession(request.owner,request.token,request.state))return;healthPanelMessage244(String(result.message|| (result.stage==='returned'?'Has vuelto a Vera. Pulsa Actualizar lectura para consultar las sesiones.':result.stage==='error'?'Android no pudo abrir esa pantalla.':'Android recibió la solicitud de apertura.')));};
 document.addEventListener('click',event=>{const button=event.target?.closest?.('[data-health-action244]');if(!button)return;event.preventDefault();healthPanelAction244(button.getAttribute('data-health-action244'));},true);
+function healthDiagnostic249(){
+ const status=healthStatus21(),access=typeof healthAccess23==='function'?healthAccess23():{},since=new Date();since.setDate(since.getDate()-27);
+ const last=lastCategoryRead249(sessionStorage.veraUser);
+ const rows=Object.entries(healthKinds21).map(([type,label])=>{
+  const granted=access?.readableTypes?.includes(type),entries=s.logs.filter(r=>r.healthType===type&&r.date>=day(since)),origins=[...new Set(entries.flatMap(r=>r.healthOrigins||[r.healthOrigin]).filter(Boolean))];
+  const reason=granted===false?'Permiso denegado':status.errors[type]||status.errors.all||status.errors.timeout||(status.counts[type]===0?'Sin registros compartidos en el periodo':status.counts[type]!=null?status.counts[type]+' recibidos':'Lectura pendiente');
+  return '<li><strong>'+safe(label)+'</strong> · '+safe(reason)+'<br><small>'+safe(last[type]?new Date(last[type]).toLocaleString('es-ES')+' · ':'')+safe(origins.map(x=>x==='com.google.android.apps.fitness'?'Google Fit':x).join(', ')||'Origen sin identificar')+'</small></li>';
+ });
+ return '<details><summary>Diagnóstico por categoría</summary><p>'+safe(day(since))+' a '+safe(day())+(status.completed?' · Última lectura '+safe(new Date(status.completed).toLocaleString('es-ES')):'')+'</p><ul>'+rows.join('')+'</ul><p>Si una actividad aparece en Fit y aquí faltan registros, comprueba en Salud conectada si Fit la compartió.</p></details>';
+}
 function healthTodayPanel244(id='todayHealth244'){
  const data=healthPanelData244(),button=(label,action)=>'<button type="button" data-health-action244="'+action+'">'+label+'</button>';
- return '<section id="'+safe(id)+'" class="health-sync24"><h3>Google Fit y Health Connect</h3><p role="status" data-health-reading244>'+safe(data.title)+'</p><small data-health-time244>'+(data.time?'Última lectura · '+safe(data.time):'')+'</small><p data-health-detail244>'+safe(data.detail)+'</p><div data-health-activities244>'+data.activityHtml+'</div><p role="status" aria-live="polite" data-health-message244>'+safe(healthPanelActionState244&&sameVeraSession(healthPanelActionState244.owner,healthPanelActionState244.token,healthPanelActionState244.state)?healthPanelActionState244.message||'':'')+'</p><div class="health-actions244" style="display:flex;flex-wrap:wrap;gap:8px">'+button('Abrir Google Fit','fit')+button('Permisos de VERA','permissions')+button('Actualizar lectura','refresh')+'</div><details><summary>Si falta una salida o su distancia</summary><p>En Google Fit: Perfil → Ajustes → Sincronizar Fit con Health Connect. Fit debe compartir sesiones de ejercicio con Salud conectada. Compartir pasos por sí solo no envía el entrenamiento. «Distancia sin dato» significa que no hemos recibido una distancia atribuible; no equivale a cero kilómetros.</p></details></section>';
+ return '<section id="'+safe(id)+'" class="health-sync24"><h3>Google Fit y Health Connect</h3><p role="status" data-health-reading244>'+safe(data.title)+'</p><small data-health-time244>'+(data.time?'Última lectura · '+safe(data.time):'')+'</small><p data-health-detail244>'+safe(data.detail)+'</p><details><summary>Ver origen de las sesiones</summary><div data-health-activities244>'+data.activityHtml+'</div></details><p role="status" aria-live="polite" data-health-message244>'+safe(healthPanelActionState244&&sameVeraSession(healthPanelActionState244.owner,healthPanelActionState244.token,healthPanelActionState244.state)?healthPanelActionState244.message||'':'')+'</p><div class="health-actions244" style="display:flex;flex-wrap:wrap;gap:8px">'+button('Abrir Google Fit','fit')+button('Permisos de VERA','permissions')+button('Actualizar lectura','refresh')+'</div>'+healthDiagnostic249()+'<details><summary>Si falta una salida o su distancia</summary><p>En Google Fit: Perfil → Ajustes → Sincronizar Fit con Health Connect. Fit debe compartir sesiones de ejercicio con Salud conectada. Compartir pasos por sí solo no envía el entrenamiento. «Distancia sin dato» significa que no hemos recibido una distancia atribuible; no equivale a cero kilómetros.</p></details></section>';
 }
 function healthSyncPanel24(){
  return healthTodayPanel244('healthSync24')+

@@ -227,7 +227,7 @@ export const server = http.createServer(async (req, res) => {
         "/weekly-plan",
         "/workouts/weekly",
         "/exercises/search",
-        ...['create','join','state','leave','propose','start','end','music'].map(action=>'/gym-jam/'+action),
+        ...['create','join','state','leave','propose','start','end','music','group','transfer','preview'].map(action=>'/gym-jam/'+action),
         "/products/search",
         "/products/confirm",
         "/admin/end",

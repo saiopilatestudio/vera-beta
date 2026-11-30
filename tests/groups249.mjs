@@ -1,0 +1,32 @@
+import './test-env.mjs';
+import assert from 'node:assert/strict';
+import {mkdtempSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+process.env.VERA_DB=join(mkdtempSync(join(tmpdir(),'vera-clubs-')),'groups.sqlite');
+const {gymJamAction24}=await import('../gym-jam24.mjs');
+const {journal}=await import('../journal.mjs');
+const {db}=await import('../storage.mjs');
+const day=new Date().toISOString().slice(0,10);
+const act=(op,uid,params={})=>gymJamAction24('/gym-jam/group',uid,{op,...params});
+try{
+ const {group:g}=await act('create','organizer',{title:'Sendero',zone:'UTC',mode:'aventura',goal:3,first:day,last:day,proposal:['Fuerza','Descanso'],consent:true});
+ const room={group:g.id},invite={code:g.invite},preview=(await act('preview','guest',invite)).preview;
+ assert.equal(preview.zone,'UTC');assert.ok(!('members' in preview));
+ await assert.rejects(act('join','guest',invite));await act('join','guest',{...invite,consent:true});
+ const guest=await act('vote','guest',{...room,option:1});assert.deepEqual(guest.group.votes,[0,1]);await act('vote','guest',{...room,option:1});
+ const userDay={...room,day,kind:'descanso'};await act('contribute','guest',userDay);let state=(await act('contribute','guest',userDay)).group;
+ assert.equal(state.personal,1);assert.equal(state.revisions.length,1);assert.ok(!('points' in state.members[0]));
+ state=(await act('contribute','guest',{...userDay,kind:'pausa'})).group;assert.equal(state.personal,0);assert.equal(state.revisions.length,2);
+ const record={id:'sprint',kind:'Entrenamiento',date:day,exercise:'Remo',reps:[8,8]};
+ await journal('guest',{updates:[{id:record.id,rev:0,record}]});state=(await act('contribute','guest',{...userDay,kind:'fuerza',ref:'sprint'})).group;
+ assert.equal(state.personal,1);assert.equal(state.mineDays[0].evidence,'Registro confirmado');
+ await journal('guest',{updates:[{id:record.id,rev:1,record:null}]});state=(await act('state','guest',room)).group;assert.equal(state.personal,0);
+ await assert.rejects(act('event','guest',{...room,day,clock:'15:35',title:'Remo'}));state=(await act('event','organizer',{...room,day,clock:'15:35',title:'Remo'})).group;assert.equal(state.events.length,1);
+ await act('report','guest',{...room,tag:g.tag,reason:'Revisar el recuento'});assert.equal((await act('state','organizer',room)).group.cases.length,1);
+ await act('resolve','organizer',{...room,tag:g.tag});await act('transfer','organizer',{...room,tag:guest.group.tag});
+ await assert.rejects(act('remove','organizer',{...room,tag:guest.group.tag}));
+ const updated=await act('remove','guest',{...room,tag:g.tag});assert.notEqual(updated.group.invite,g.invite);await assert.rejects(act('state','organizer',room));await assert.rejects(act('join','organizer',{code:updated.group.invite,consent:true}));await assert.rejects(act('preview','other',invite));
+ await act('mute','guest',{...room,muted:true});assert.equal((await act('list','guest')).groups[0].muted,1);
+ console.log('PASS private groups, consent, capped contribution, edits, rest, evidence removal, ballots, events, moderation, transfer, revocation.');
+}finally{db.close();}

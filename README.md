@@ -1,6 +1,6 @@
-# VERA 2.4.8 beta
+# VERA 2.4.9 beta
 
-Android build 244, paquete `app.vera.coach.visionbeta`. La IA se ejecuta en Groq, Gemini y Cloudflare Workers AI. Las credenciales de los proveedores permanecen en el servidor. La APK se construye desde `beta-android/`; los proyectos Capacitor de `android/` e `ios/` son auxiliares.
+Android build 249, paquete `app.vera.coach.visionbeta`. La IA se ejecuta en Groq, Gemini y Cloudflare Workers AI. Las credenciales de los proveedores permanecen en el servidor. La APK se construye desde `beta-android/`; los proyectos Capacitor de `android/` e `ios/` son auxiliares.
 
 ## Hoy y Salud conectada en 2.4.4
 

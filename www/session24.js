@@ -17,6 +17,7 @@ async function resumeSession24(){
  if(!owner||!token)return false;const state=s,wasValid=validSession;
  const active=()=>sessionStorage.veraUser===owner&&sessionStorage.veraToken===token&&s===state;
  const work=(async()=>{
+  if(typeof navigator!=='undefined'&&navigator.onLine===false&&typeof offlineAccess249==='function'&&await offlineAccess249(owner,token,false)&&active()){validSession=true;networkDown22=true;render();return true;}
   try{const response=await fetch(ACCOUNT_HOST+'/session',{method:'POST',credentials:'omit',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:'{}',signal:AbortSignal.timeout(30000)});
    if(!active())return false;
    if(response.status===401){sessionStorage.removeItem('veraToken');window.VeraNative?.forgetLogin?.();validSession=false;sessionResumeError24='Tu sesión ha caducado. Vuelve a entrar.';render();msg(sessionResumeError24);return false;}

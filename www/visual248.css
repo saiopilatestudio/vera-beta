@@ -1,3 +1,31 @@
+#view .workout-tags24 span{background:transparent;padding:.12rem 0}
+#view .workout-tags24 span+span::before{content:"· ";color:currentColor}
+#view :is(.clubs249,.health-sync24) summary{cursor:pointer}
+#view :is(input,textarea,select){max-width:100%;min-width:0;box-sizing:border-box}
+#view .health-sync24,#view .clubs249{border-radius:1rem;box-shadow:none}
+#view .gymjam24-hero{box-shadow:none;background:var(--surface,#f2f8ef)}
+#view .gymjam24-hero :is(h2,p,.eyebrow){color:#1b3c30}
+#view :is(.today245-feature,.today245-feature p) {color:#fff}
+#view :is(.sync14,.health-sync24) [role=status]:empty{display:none}
+#view :is(.workout-overview24,.gymjam24-ranking,td){font-variant-numeric:tabular-nums}
+html.keyboard249 #nav{display:none}
+html.keyboard249 #view {padding-bottom:2rem}
+#notice button{margin-left:.5rem;min-height:48px}
+.dark248 #view .gymjam24-hero{background:#203b38}
+.dark248 #view .gymjam24-hero :is(h2,p,.eyebrow){color:#e9faf3}
+.dark248 #view :is(.today244-icon,.gymjam24-rank){color:#c1fa8b;background:#193a30}
+@media(max-width:340px){#view .gymjam24-ranking li,#view .gymjam24-exercises li{flex-wrap:wrap}}
+.dark248 #view .gymjam24{background:#1a2b2b!important;border-color:#4a625d!important}
+.dark248 #view .gymjam24-music,.dark248 #view .gymjam24-pill{background:#28423c;color:#edf8f5}
+.dark248 #view #gymStatus24,.dark248 #view .gymjam24-rule{color:#d1e5dd}
+#view .workout24 .workout-tags24 span{border:0;background:transparent;color:inherit;padding:.12rem 0}
+#view .workout24 .workout-overview24{display:block;font-weight:650}
+#view .today244-method summary,#view .clubs249 summary{line-height:1.35}
+#view .health-sync24 [data-health-activities244]{margin-bottom:.75rem}
+.inline249-fields{display:grid;gap:.3rem .7rem;grid-template-columns:repeat(auto-fit,minmax(min(7.5rem,100%),1fr))}
+#view .workout-day24 .inline249{border:0}
+#view .inline249 form button{width:100%}
+#view .inline249 summary{font-weight:700}
 /* Shared layout for daily logging and the session in progress. */
 #nav>button,#nav>.navmore248 {flex:1 1 0;min-width:0}
 #nav button {font-size:clamp(.7rem,2.8vw,.9rem)}

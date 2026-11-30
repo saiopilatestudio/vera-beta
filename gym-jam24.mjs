@@ -1,8 +1,10 @@
-import {randomBytes} from 'node:crypto';
+import {clubAction249} from './gym-groups249.mjs';
+import {randomBytes,createHash} from 'node:crypto';
 import {db,rows} from './storage.mjs';
 import './journal.mjs';
 const fail=(message,status=422)=>Object.assign(Error(message),{status,code:'GYM_JAM'});
 const normal=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+const memberTag=(room,uid)=>createHash('sha256').update(room+'|'+uid).digest('hex').slice(0,24);
 const roomId=value=>typeof value==='string'&&/^[a-f0-9]{32}$/.test(value);
 const epoch="CAST(ROUND((julianday('now')-2440587.5)*86400000) AS INTEGER)";
 await db.batch([
@@ -17,7 +19,7 @@ await db.batch([
 ],'write');
 export function validateGymProposal24(value){
  if(!Array.isArray(value)||value.length>12)throw fail('Añade como máximo 12 ejercicios.');const seen=new Set();let total=0;
- const proposal=value.map(item=>{if(!item||typeof item.exercise!=='string'||item.exercise.trim().length<2||item.exercise.length>120||!Number.isInteger(item.targetSets)||item.targetSets<1||item.targetSets>6)throw fail('Cada ejercicio necesita un nombre y de 1 a 6 series.');const key=normal(item.exercise);if(seen.has(key))throw fail('No repitas el mismo ejercicio en la propuesta.');seen.add(key);total+=item.targetSets;return {exercise:item.exercise.trim(),targetSets:item.targetSets};});
+ const proposal=value.map(item=>{if(!item||typeof item.exercise!=='string'||item.exercise.trim().length<2||item.exercise.length>120||!Number.isInteger(item.targetSets)||item.targetSets<1||item.targetSets>6)throw fail('Cada ejercicio necesita un nombre y de 1 a 6 series.');const alternatives=item.alternatives??[];if(!Array.isArray(alternatives)||alternatives.length>3||alternatives.some(x=>typeof x!=='string'||x.trim().length<2||x.length>100))throw fail('Añade como máximo tres alternativas por ejercicio.');for(const name of [item.exercise,...alternatives]){const key=normal(name);if(!key||seen.has(key))throw fail('Cada ejercicio y alternativa debe corresponder a un único objetivo.');seen.add(key);}total+=item.targetSets;return {exercise:item.exercise.trim(),targetSets:item.targetSets,...(alternatives.length?{alternatives:alternatives.map(x=>x.trim())}:{})};});
  if(total>40)throw fail('La sesión admite hasta 40 series objetivo.');return proposal;
 }
 export function validateSpotifyJamUrl24(value){
@@ -26,16 +28,18 @@ export function validateSpotifyJamUrl24(value){
 }
 function timezone24(value){const zone=value===undefined?'UTC':value;if(typeof zone!=='string'||zone.length>100)throw fail('Zona horaria no válida.');try{new Intl.DateTimeFormat('es',{timeZone:zone}).format(new Date());}catch{throw fail('Zona horaria no válida.');}return zone;}
 function dateAt24(at,zone){return new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(at));}
+async function firstRoomForPreview249(code){return (await rows("SELECT * FROM gym_jam24 WHERE code=? AND expires_at>? AND status IN ('lobby','active')",code,Date.now()))[0];}
 async function nick24(uid){return (await rows('SELECT nick FROM nicknames WHERE uid=?',uid))[0]?.nick||'Participante';}
 async function member24(room,uid){return (await rows('SELECT * FROM gym_jam_members24 WHERE room=? AND uid=? AND active=1',room,uid))[0];}
 async function current24(uid){await rows("DELETE FROM gym_jam_active24 WHERE uid=? AND NOT EXISTS(SELECT 1 FROM gym_jam24 r JOIN gym_jam_members24 m ON m.room=r.id WHERE r.id=gym_jam_active24.room AND m.uid=? AND m.active=1 AND r.status IN ('lobby','active') AND r.expires_at>?)",uid,uid,Date.now());return (await rows("SELECT r.* FROM gym_jam24 r JOIN gym_jam_members24 m ON m.room=r.id WHERE m.uid=? AND m.active=1 AND r.status IN ('lobby','active') AND r.expires_at>? ORDER BY r.created_at DESC LIMIT 1",uid,Date.now()))[0];}
 async function ranking24(room,end=Date.now()){
  const members=await rows('SELECT * FROM gym_jam_members24 WHERE room=? AND active=1 ORDER BY joined_at,uid',room.id),proposal=JSON.parse(room.proposal),total=proposal.reduce((n,p)=>n+p.targetSets,0),stop=Math.min(end,room.expires_at);
+ const equivalents=new Map(proposal.flatMap(p=>[p.exercise,...(p.alternatives||[])].map(name=>[normal(name),normal(p.exercise)])));
  const output=[];for(const member of members){const counts=new Map(proposal.map(p=>[normal(p.exercise),0]));
   if(room.started_at){const start=Math.max(room.started_at,member.joined_at),fromDate=dateAt24(start,room.timezone),toDate=dateAt24(stop,room.timezone);
    const logs=await rows('SELECT d.data FROM diary_sync d JOIN gym_jam_record_clock24 c ON c.uid=d.uid AND c.id=d.id WHERE d.uid=? AND d.data IS NOT NULL AND c.created_at>=? AND c.created_at<=? AND c.updated_at<=?',member.uid,start,stop,stop);
    for(const saved of logs){let row;try{row=JSON.parse(saved.data);}catch{continue;}if(row?.kind!=='Entrenamiento'||['health','Health Connect'].includes(row.source)||typeof row.exercise!=='string'||typeof row.date!=='string'||!/^\d{4}-\d\d-\d\d$/.test(row.date)||!Number.isFinite(Date.parse(row.date+'T00:00:00Z'))||new Date(row.date+'T00:00:00Z').toISOString().slice(0,10)!==row.date||row.date<fromDate||row.date>toDate||!Array.isArray(row.reps)||!row.reps.length||row.reps.some(n=>!Number.isInteger(n)||n<1||n>300))continue;
-    const key=normal(row.exercise);if(counts.has(key))counts.set(key,counts.get(key)+row.reps.length);
+    const key=equivalents.get(normal(row.exercise));if(key&&counts.has(key))counts.set(key,counts.get(key)+row.reps.length);
    }
   }
   const completed=proposal.reduce((n,p)=>n+Math.min(p.targetSets,counts.get(normal(p.exercise))||0),0);
@@ -44,10 +48,10 @@ async function ranking24(room,end=Date.now()){
 }
 async function finish24(room,at){const ranking=await ranking24(room,at);await rows("UPDATE gym_jam24 SET status='ended',ended_at=?,ranking=?,updated_at=? WHERE id=? AND status<>'ended'",at,JSON.stringify(ranking),at,room.id);await rows('DELETE FROM gym_jam_active24 WHERE room=?',room.id);return (await rows('SELECT * FROM gym_jam24 WHERE id=?',room.id))[0];}
 async function fresh24(room){if(room.status!=='ended'&&room.expires_at<=Date.now())return finish24(room,room.expires_at);return room;}
-async function view24(room,uid){room=await fresh24(room);const internal=room.status==='ended'&&room.ranking?JSON.parse(room.ranking):await ranking24(room);const members=internal.map(({uid:privateId,...publicFields})=>publicFields);const own=internal.find(m=>m.uid===uid);return {id:room.id,code:room.code,qrValue:room.code,title:room.title,status:room.status,host:room.host===uid,expiresAt:new Date(room.expires_at).toISOString(),startedAt:room.started_at?new Date(room.started_at).toISOString():null,endedAt:room.ended_at?new Date(room.ended_at).toISOString():null,timeZone:room.timezone,sessionDate:room.started_at?dateAt24(room.started_at,room.timezone):null,proposal:JSON.parse(room.proposal),musicUrl:room.music_url,members,self:own?{nick:own.nick,points:own.points,completedSets:own.completedSets,totalTargetSets:own.totalTargetSets}:null,updatedAt:new Date(room.updated_at).toISOString()};}
-const allowed={create:['title','proposal','timeZone','acceptSharing'],join:['code','acceptSharing'],state:['roomId','code'],leave:['roomId'],propose:['roomId','proposal'],start:['roomId'],end:['roomId'],music:['roomId','url']};
+async function view24(room,uid){room=await fresh24(room);const internal=room.status==='ended'&&room.ranking?JSON.parse(room.ranking):await ranking24(room);const members=internal.map(({uid:privateId,...publicFields})=>({...publicFields,memberTag:memberTag(room.id,privateId)}));const own=internal.find(m=>m.uid===uid);return {id:room.id,code:room.code,qrValue:room.code,title:room.title,status:room.status,host:room.host===uid,expiresAt:new Date(room.expires_at).toISOString(),startedAt:room.started_at?new Date(room.started_at).toISOString():null,endedAt:room.ended_at?new Date(room.ended_at).toISOString():null,timeZone:room.timezone,sessionDate:room.started_at?dateAt24(room.started_at,room.timezone):null,proposal:JSON.parse(room.proposal),musicUrl:room.music_url,members,self:own?{nick:own.nick,points:own.points,completedSets:own.completedSets,totalTargetSets:own.totalTargetSets}:null,updatedAt:new Date(room.updated_at).toISOString()};}
+const allowed={create:['title','proposal','timeZone','acceptSharing'],join:['code','acceptSharing'],state:['roomId','code'],leave:['roomId'],propose:['roomId','proposal'],start:['roomId'],end:['roomId'],music:['roomId','url'],transfer:['roomId','memberTag']};
 export async function gymJamAction24(path,uid,input={}){
- if(typeof uid!=='string'||!uid)throw fail('Inicia sesión.',401);const action=path.replace(/^\/gym-jam\//,'');if(!allowed[action])throw fail('Acción no disponible.',404);
+ if(typeof uid!=='string'||!uid)throw fail('Inicia sesión.',401);const action=path.replace(/^\/gym-jam\//,'');if(action==='group')return clubAction249(uid,input);if(action==='preview'){const code=String(input?.code||'').trim().toUpperCase();if(!/^[A-Z2-9]{8}$/.test(code))throw fail('Revisa el código de la sala.');const room=await firstRoomForPreview249(code);if(!room)throw fail('Invitación no disponible.',404);return {preview:{title:room.title,zone:room.timezone,expiresAt:new Date(room.expires_at).toISOString(),proposal:JSON.parse(room.proposal),nick:await nick24(uid)}};}if(!allowed[action])throw fail('Acción no disponible.',404);
  if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).some(key=>!allowed[action].includes(key)))throw fail('Datos de sala no admitidos.');const now=Date.now();
  if(action==='create'){
   if(input.acceptSharing!==true)throw fail('Acepta compartir únicamente tu nick y puntos con la sala.');if(await current24(uid))throw fail('Ya participas en una sala abierta.',409);
@@ -74,6 +78,7 @@ export async function gymJamAction24(path,uid,input={}){
  if(room.status==='ended'){if(action==='end'&&room.host===uid)return {room:await view24(room,uid)};throw fail('La sala ha finalizado.',410);}
  if(action==='leave'){if(room.host===uid)throw fail('Como anfitrión, finaliza la sala antes de salir.',409);await db.batch([{sql:'UPDATE gym_jam_members24 SET active=0 WHERE room=? AND uid=?',args:[room.id,uid]},{sql:'DELETE FROM gym_jam_active24 WHERE uid=? AND room=?',args:[uid,room.id]}],'write');return {room:null};}
  if(room.host!==uid)throw fail('Sólo el anfitrión puede modificar la sala.',403);
+ if(action==='transfer'){const list=await rows('SELECT uid FROM gym_jam_members24 WHERE room=? AND active=1',room.id);const next=list.find(m=>memberTag(room.id,m.uid)===input.memberTag);if(!next||next.uid===uid)throw fail('Selecciona a otro participante de esta sala.');await rows("UPDATE gym_jam24 SET host=?,updated_at=? WHERE id=? AND host=? AND status<>'ended' AND EXISTS(SELECT 1 FROM gym_jam_members24 WHERE room=? AND uid=? AND active=1)",next.uid,now,room.id,uid,room.id,next.uid);}
  if(action==='propose'){if(room.status!=='lobby')throw fail('La propuesta queda fijada al iniciar.',409);const proposal=validateGymProposal24(input.proposal);await rows("UPDATE gym_jam24 SET proposal=?,updated_at=? WHERE id=? AND status='lobby'",JSON.stringify(proposal),now,room.id);}
  if(action==='start'){if(room.status==='active')return {room:await view24(room,uid)};if(room.status!=='lobby'||!JSON.parse(room.proposal).length)throw fail('Añade una propuesta antes de iniciar.',409);await rows("UPDATE gym_jam24 SET status='active',started_at=?,updated_at=? WHERE id=? AND status='lobby'",now,now,room.id);}
  if(action==='end')room=await finish24(room,now);

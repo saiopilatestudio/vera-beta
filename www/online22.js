@@ -6,9 +6,32 @@ let restoreJob22=null,commitJob22=null,onboardingJob22=null;
 const activeJob22=job=>!!job&&validSession&&sameVeraSession(job.owner,job.token,job.state);
 const newJob22=()=>({owner:sessionStorage.veraUser,token:sessionStorage.veraToken,state:s});
 function profileComplete22(){const p=s.profile;return !!(p.introduced&&String(p.name||'').trim()&&p.goal&&p.goal!=='Seleccionar'&&p.level&&p.level!=='Seleccionar'&&Number(p.days)>=1&&Number(p.days)<=7);}
+let offlineOwner249='',offlineToken249='',offlineUntil249=0;
+async function offlineAccess249(owner,token,renew){
+ if(!window.VeraNative?.restoreSession24||!owner||!token||!crypto.subtle)return false;
+ try{
+  const native=JSON.parse(window.VeraNative.restoreSession24()||'null');
+  if(native?.owner!==owner||native.token!==token)return false;
+  const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(owner+' '+token)),key='vera.offline249.'+Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('');
+  if(sessionStorage.veraUser!==owner||sessionStorage.veraToken!==token)return false;
+  if(renew==='revoke'){localStorage.removeItem(key);offlineUntil249=0;return false;}
+  if(!healthAccess23().complete)return false;
+  if(renew){if(!googleLinked23())return false;localStorage.setItem(key,String(Date.now()+3*86400000));}
+  const until=Number(localStorage.getItem(key));
+  if(!Number.isFinite(until)||until<=Date.now()||until>Date.now()+3*86400000)return false;
+  offlineOwner249=owner;offlineToken249=token;offlineUntil249=until;return true;
+ }catch{return false;}
+}
+function offlineReady249(){
+ return navigator.onLine===false&&offlineUntil249>Date.now()&&offlineOwner249===sessionStorage.veraUser&&offlineToken249===sessionStorage.veraToken&&healthAccess23().complete&&profileComplete22();
+}
+function offlineStatus249(){
+ return typeof offlineReady249==='function'&&offlineReady249()?'<p role="status">Sin conexión · '+VeraJournal.pending()+' cambios locales pendientes de enviar.</p>':'';
+}
 function onlineGate22(){
  if(!validSession)return false;
  if(onboardingSaving22){$('topTools').style.display='none';$('nav').style.display='none';$('view').innerHTML='<section><h1>Guardando tu perfil</h1><p>Estamos confirmando tus preferencias en el servidor…</p></section>';return true;}
+ if(offlineReady249())return false;
  if(networkDown22||!accountReady22){
   $('topTools').style.display='none';$('nav').style.display='none';
   $('view').innerHTML='<section class="online22"><span class="eyebrow22">TU CUENTA EN LA NUBE</span><h1>'+(networkDown22?'Necesitas conexión':'Conectando con tu cuenta')+'</h1><p>'+(networkDown22?'Activa los datos móviles o el wifi. Tus registros confirmados están en tu cuenta.':'Estamos recuperando tu perfil y tus registros antes de abrir Vera.')+'</p>'+btn(loadingAccount22?'Conectando…':'Volver a conectar','restoreAccount22()',true)+'</section>';
@@ -48,6 +71,7 @@ function clearConfirmedBanner22(){
  if(status?.dataset?.pending==='yes')status.remove();
 }
 function onlineSave22(){
+ if(offlineReady249()){msg('Guardado en este móvil. Se enviará al recuperar la conexión.');return Promise.resolve(false);}
  if(!validSession||!accountReady22||!sessionStorage.veraToken||!VeraJournal.pending())return Promise.resolve(false);
  if(activeJob22(commitJob22))return commitJob22.promise;
  const previous=commitJob22,job=newJob22();commitJob22=job;commitPending22=true;
@@ -95,9 +119,10 @@ window.addEventListener('online',()=>{networkDown22=false;restoreAccount22();});
 // Block mouse, keyboard and form submissions while disconnected, including an
 // already-open form; network transitions cannot create a second offline diary.
 for(const type of ['click','submit'])document.addEventListener(type,event=>{
- if(validSession&&navigator.onLine===false){event.preventDefault();event.stopImmediatePropagation();networkDown22=true;render();}
+ if(validSession&&navigator.onLine===false&&!offlineReady249()){event.preventDefault();event.stopImmediatePropagation();networkDown22=true;render();}
 },true);
 const msgBefore22=msg;msg=function(text){
+ if(offlineReady249()&&VeraJournal.pending()>0)return msgBefore22('Guardado en este móvil · pendiente de sincronizar.');
  if(/guardad[oa]|incorporad[oa]|corregid[oa]/i.test(String(text))&&validSession&&VeraJournal.pending()>0)text='Enviando los cambios a tu cuenta…';
  return msgBefore22(text);
 };

@@ -31,6 +31,55 @@ function validateVeraState(value) {
   state.diaryRevisions = Object.fromEntries(Object.entries(value.diaryRevisions || {}).filter(([key,v]) => !['__proto__','constructor','prototype'].includes(key) && object(v)));
   return state;
 }
+// Portable v1 snapshots used string reps and sometimes omitted the local ID.
+function preparePortableBackup249(value){
+ const state=validateVeraState(value), fail=field=>{throw Error('Revisa el campo «'+field+'» del respaldo.');};
+ const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
+ const text=(x,n=8000)=>typeof x==='string'&&x.length<=n;
+ const numbers=['age','height','weight','days','time','sleepGoal','waterGoalMl'];
+ const profile=state.profile;
+ for(const k of numbers)if(profile[k]!=null&&profile[k]!==''&&(!['number','string'].includes(typeof profile[k])||!Number.isFinite(+profile[k])||+profile[k]<0))fail(k);
+ for(const k of ['name','goal','level','criteria','likes'])if(profile[k]!=null&&!text(profile[k]))fail(k);
+ if(profile.eq!=null&&(!Array.isArray(profile.eq)||profile.eq.some(x=>!text(x,500))))fail('material');
+ if(state.logs.length>100000||state.turns.length>20000)fail('cantidad de registros');
+ const seen=new Set();
+ state.logs=state.logs.map(old=>{
+  const row={...old,id:old.id??uid()};
+  if(typeof row.id!=='string'||!/^[-A-Za-z0-9_]{3,100}$/.test(row.id)||seen.has(row.id))fail('identificador');
+  seen.add(row.id);
+  if(row.kind==='Peso')row.kind='Otro pesaje';
+  if(Array.isArray(row.reps))row.reps=row.reps.map(Number);
+  for(const k of ['note','exercise','productName','source','healthKey','unit','gym','machine'])if(row[k]!=null&&!text(row[k]))fail(k);
+  validateDiaryRecord249(row.id,row);
+  return row;
+ });
+ if(state.memory.some(x=>!text(x)))fail('memoria');
+ if((state.machines||[]).some(m=>!object(m)||['gym','type'].some(k=>m[k]!=null&&!text(m[k]))))fail('máquinas');
+ if(state.turns.some(t=>['question','answer'].some(k=>t[k]!=null&&!text(t[k],100000))||t.reports.some(r=>!object(r)||['role','text'].some(k=>r[k]!=null&&!text(r[k],20000)))))fail('conversaciones');
+ if(state.dailySupplements248!=null){
+  if(!Array.isArray(state.dailySupplements248)||state.dailySupplements248.length>40)fail('rutina');
+  for(const item of state.dailySupplements248){
+   if(!object(item)||!/^r_[a-z0-9-]{8,45}$/i.test(item.key)||!object(item.dose)||!text(item.dose.productName,200))fail('toma');
+   validateDiaryRecord249(item.key,{...item.dose,id:item.key,date:'2000-01-01'});
+  }
+ }
+ if(state.recipes248!=null&&(!Array.isArray(state.recipes248)||state.recipes248.some(r=>!object(r)||!text(r.name,100)||!Number.isFinite(r.servings)||r.servings<=0||!Array.isArray(r.ingredients)||r.ingredients.some(i=>!object(i)||!text(i.name,160)||!Number.isFinite(i.count)||i.count<=0||!object(i.facts)||Object.values(i.facts).some(v=>!Number.isFinite(v)||v<0)))))fail('recetas');
+ if(state.nutritionSources249!=null&&(!object(state.nutritionSources249)||Object.values(state.nutritionSources249).some(p=>!object(p)||!['auto','diary','health'].includes(p.mode)||!Array.isArray(p.hidden)||p.hidden.some(id=>!text(id,100)))))fail('fuentes');
+ if(state.foodCoverage248!=null&&(!Array.isArray(state.foodCoverage248)||state.foodCoverage248.some(d=>!/^\d{4}-\d\d-\d\d$/.test(d))))fail('días cerrados');
+ if(state.foodCoverageNote249!=null&&(!object(state.foodCoverageNote249)||Object.values(state.foodCoverageNote249).some(v=>!['missing','unknown'].includes(v))))fail('estado del diario');
+ return state;
+}
+async function undoRestore249(){
+ const key=storageKey()+'.restorePrevious',raw=localStorage.getItem(key);
+ if(!raw)return msg('No hay una copia anterior en este dispositivo.');
+ try{
+  const previous=preparePortableBackup249(JSON.parse(raw));
+  if(!confirm('¿Recuperar la copia local anterior con '+previous.logs.length+' registros?'))return;
+  const current=s;s=previous;
+  try{render();localStorage.setItem(storageKey(),JSON.stringify(previous));}catch(error){s=current;render();throw error;}
+  localStorage.removeItem(key);VeraJournal.onSession();render();msg('Copia local anterior recuperada.');
+ }catch(error){msg('No se pudo recuperar la copia anterior. '+error.message);}
+}
 function loadVeraState(key,legacyKey='') {
   stateReadError='';stateWriteError='';blockedStateKey='';blockedSourceKey=key;
   try {
@@ -97,7 +146,12 @@ function buildCoachPayload14(question,specialty){
  };
  if(typeof metricsSummary21==='function'){
   const summary=metricsSummary21(s.logs,28);
-  payload.nutritionSummary21={method:'media entre fuentes por día; no suma',coverage:{days:summary.days,since:summary.since,today:summary.today,mealDays:summary.mealDays,meals:summary.meals,sources:summary.sources,weightSources:summary.weightSources},nutrition:summary.nutrition,weightAverage:summary.weightAverage,weightChange:summary.weightChange};
+  payload.completeFoodDays=(s.foodCoverage248||[]).filter(d=>d>=summary.since&&d<=summary.today);
+  if(typeof VeraToday244!=='undefined'){
+   const daily=VeraToday244.summary(s.logs);
+   payload.dailySummary249={date:daily.today,food:daily.food.total,sleep:daily.sleep?.hours??daily.sleep?.totalHours,activities:daily.activities.length,sets:daily.sets,steps:daily.steps.value,liquidMl:daily.water[daily.water.chosen]};
+  }
+  payload.nutritionSummary21={method:'Selección diaria por nutriente, con suplementos añadidos una sola vez',coverage:{days:summary.days,since:summary.since,today:summary.today,mealDays:summary.mealDays,meals:summary.meals,sources:summary.sources,weightSources:summary.weightSources},nutrition:summary.nutrition,weightAverage:summary.weightAverage,weightChange:summary.weightChange};
  }
  const updateCoverage=()=>Object.assign(payload.contextCoverage,{included:payload.logs.length,desde:payload.logs[0]?.date||null,hasta:payload.logs.at(-1)?.date||null,truncated:payload.logs.length<recent.length,fieldsShortened});
  const bytes=()=>new TextEncoder().encode(JSON.stringify(payload)).length;
