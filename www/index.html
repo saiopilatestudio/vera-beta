@@ -750,10 +750,16 @@
         Máquinas: machinePage,
         Cámara: cameraPicker,
       };
+      // Keep editable camera results through calendar and account-sync repaints.
+      const view=$("view"), imageReview=tab==="Plato"?photoData:tab==="Máquinas"?machinePhoto||machinePlate:null;
+      const priorNodes=imageReview&&view.photoPage===tab&&view.photoState===s&&view.photoOwner===sessionStorage.veraUser
+        ? (tab==="Plato"?["platePreview","portion","estimate","foodReview"]:["machinePreview","gymNow","machineResult"]).map(id=>$(id)).filter(n=>n&&n.isConnected):[];
+      view.photoPage=tab;view.photoState=s;view.photoOwner=sessionStorage.veraUser;
       $("view").innerHTML =
         (parentTab ? '<button type="button" class="back245" onclick="go(\''+parentTab+'\')">‹ '+safe(sectionLabel)+'</button>' : "") +
         (tab === "Chat" || tab === "Hoy" ? "" : "<h1>" + safe(({Equipo:"Asesor",Juntos:"Comunidad"})[tab]||tab) + "</h1>") +
         (typeof offlineStatus249==='function'?offlineStatus249():'') + VeraPrivacy6.prompt() + (pages[tab] || convo)();
+      for(const node of priorNodes)$(node.id)?.replaceWith?.(node);
       for(const button of $("nav").querySelectorAll("button")) if(button.classList.contains("primary")) button.setAttribute("aria-current","page");
       if (tab === "Chat")
         for (const section of $("view").querySelectorAll("section"))
