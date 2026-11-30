@@ -22,22 +22,27 @@ final class Route249 {
   catch(Exception ignored){}
  }
  static synchronized void erase(Context c,String owner){try{c.getSharedPreferences("route249",0).edit().remove(key(owner)).apply();path(c,owner,".tsv").delete();}catch(Exception ignored){}}
- private static boolean enabled(Context c,String owner)throws Exception{
-  long expiry=c.getSharedPreferences("route249",0).getLong(key(owner),0);
-  if(expiry>System.currentTimeMillis())return true;
-  if(expiry!=0)erase(c,owner);return false;
- }
  static synchronized void append(Context c,String owner,String session,double lat,double lon,long at){
-  try{if(!enabled(c,owner))return;File file=path(c,owner,".tsv");if(file.length()>1500000)return;
-   try(FileOutputStream out=new FileOutputStream(file,true)){out.write((session+"\t"+at+"\t"+lat+"\t"+lon+"\n").getBytes("UTF-8"));}
+  try{long expires=c.getSharedPreferences("route249",0).getLong(key(owner),0);if(expires<=System.currentTimeMillis())return;File file=path(c,owner,".tsv");if(file.length()>1500000)return;
+   try(FileOutputStream out=new FileOutputStream(file,true)){out.write((session+"\t"+at+"\t"+lat+"\t"+lon+"\t"+expires+"\n").getBytes("UTF-8"));}
   }catch(Exception ignored){}
  }
  static synchronized String read(Context c,String owner){
-  try{JSONObject result=new JSONObject().put("map",path(c,owner,".mbtiles").exists());boolean on=enabled(c,owner);result.put("enabled",on);if(on){
-   result.put("expires",c.getSharedPreferences("route249",0).getLong(key(owner),0));File f=path(c,owner,".tsv");
-   JSONArray points=new JSONArray();if(f.exists())try(BufferedReader r=new BufferedReader(new InputStreamReader(new FileInputStream(f),"UTF-8"))){String line;while((line=r.readLine())!=null){String[] v=line.split("\t");if(v.length==4)points.put(new JSONArray().put(v[0]).put(Long.parseLong(v[1])).put(Double.parseDouble(v[2])).put(Double.parseDouble(v[3])));}}
-   result.put("points",points);}
-   return result.toString();
+  try{
+   long now=System.currentTimeMillis(),expires=c.getSharedPreferences("route249",0).getLong(key(owner),0);
+   JSONObject result=new JSONObject().put("map",path(c,owner,".mbtiles").exists()).put("enabled",expires>now).put("expires",expires);
+   File file=path(c,owner,".tsv");JSONArray points=new JSONArray();StringBuilder retained=new StringBuilder();boolean expired=false;
+   if(file.exists())try(BufferedReader reader=new BufferedReader(new InputStreamReader(new FileInputStream(file),"UTF-8"))){
+    String line;while((line=reader.readLine())!=null){String[] v=line.split("\t");
+     if(v.length!=5||Long.parseLong(v[4])<=now){expired=true;continue;}
+     retained.append(line).append('\n');points.put(new JSONArray().put(v[0]).put(Long.parseLong(v[1])).put(Double.parseDouble(v[2])).put(Double.parseDouble(v[3])));
+    }
+   }
+   if(expired){
+    if(retained.length()==0)file.delete();
+    else{File tmp=File.createTempFile("route249",".tmp",c.getFilesDir());try{try(OutputStream out=new FileOutputStream(tmp)){out.write(retained.toString().getBytes("UTF-8"));}android.system.Os.rename(tmp.getPath(),file.getPath());}finally{tmp.delete();}}
+   }
+   return result.put("points",points).toString();
   }catch(Exception e){return "{}";}
  }
  static synchronized void removeMap(Context c,String owner){try{path(c,owner,".mbtiles").delete();}catch(Exception ignored){}}
