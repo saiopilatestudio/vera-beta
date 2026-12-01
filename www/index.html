@@ -4,7 +4,7 @@
     name="viewport"
     content="width=device-width,initial-scale=1,viewport-fit=cover"
   /><meta name="theme-color" content="#f6f5ed" /><title>
-    Vera 2.5.1 beta
+    Vera 2.5.2 beta
   </title>
   <style>
     * {
@@ -552,11 +552,11 @@
   @media(max-width:370px){.stat-grid{grid-template-columns:1fr 1fr}.stat-grid>div:last-child{grid-column:span 2}}
   @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
   </style>
-  <meta name="vera-build" content="2.5.1 beta" />
-  <script src="record-schema249.js"></script><script src="state14.js"></script><script src="qr.js"></script><script src="session13.js"></script><script src="edition12.js"></script><script src="vision11.js"></script><script src="vera5.js"></script><script src="partners.js"></script><script src="edition10.js"></script><script src="list7.js"></script><script src="exercises-es22.js"></script><script src="catalog6.js"></script><script src="journal.js"></script><script src="privacy6.js"></script><script src="actions6.js"></script>
+  <meta name="vera-build" content="2.5.2 beta" />
+  <script src="record-schema249.js"></script><link rel="stylesheet" href="register252.css"><script src="register252.js"></script><script src="state14.js"></script><script src="qr.js"></script><script src="session13.js"></script><script src="edition12.js"></script><script src="vision11.js"></script><script src="vera5.js"></script><script src="partners.js"></script><script src="edition10.js"></script><script src="list7.js"></script><script src="exercises-es22.js"></script><script src="catalog6.js"></script><script src="journal.js"></script><script src="privacy6.js"></script><script src="actions6.js"></script>
   
   <header>
-    <div class="brand14" role="img" aria-label="VERA Performance 2.5.1 beta"><span class="brandIcon14" aria-hidden="true"><img src="brand.png" alt=""></span><span class="brandText14" aria-hidden="true"><strong>VERA</strong><small>2.5.1 BETA</small></span></div>
+    <div class="brand14" role="img" aria-label="VERA Performance 2.5.2 beta"><span class="brandIcon14" aria-hidden="true"><img src="brand.png" alt=""></span><span class="brandText14" aria-hidden="true"><strong>VERA</strong><small>2.5.2 BETA</small></span></div>
     <div id="topTools" class="row">
       <button class="cameraShortcut" onclick="go('Cámara')">
         <svg
@@ -743,11 +743,12 @@
       }
       const parentTab = {Plato:"Alimentación",Suplementación:"Alimentación",Máquinas:"Entrenamiento",Cardio:"Entrenamiento",Mediciones:"Progreso",Sensaciones:"Progreso",Descanso:"Hoy",Sueño:"Hoy",Cámara:"Hoy",Perfil:"Hoy"}[tab];
       const sectionLabel = {Entrenamiento:"Entrenar",Alimentación:"Nutrición"}[parentTab] || parentTab;
-      const currentTab = parentTab || tab;
-      const navLabels = {Hoy:'Hoy',Entrenamiento:'Entrenar',Alimentación:'Nutrición',Equipo:'Asesor',Juntos:'Comunidad',Chat:'Vera',Progreso:'Progreso'};
+      const registerPages=['Registro','Registrar','Plato','Máquinas','Suplementación','Descanso','Sueño','Cámara','Alimentación'];
+      const currentTab=registerPages.includes(tab)?'Registrar':parentTab==='Entrenamiento'?'Entrenamiento':tab;
+      const navLabels={Hoy:'Hoy',Entrenamiento:'Entrenar',Registrar:'Registrar',Juntos:'Juntos'};
       const navButton = t => '<button type="button" '+(currentTab===t?'class="active" aria-current="page" ':'')+'onclick="go(\''+t+'\')">'+navLabels[t]+'</button>';
-      $("nav").innerHTML = ['Hoy','Entrenamiento','Alimentación','Equipo'].map(navButton).join('')+
-        '<button type="button" class="directory-button" aria-haspopup="dialog" onclick="openVeraDirectory()">Menú</button>';
+      $("nav").innerHTML = Object.keys(navLabels).map(navButton).join('')+
+        '<button type="button" class="directory-button" '+(navLabels[currentTab]?'':'aria-current="page" ')+'aria-haspopup="dialog" onclick="openVeraDirectory()">Más</button>';
       const pages = {
         Juntos: VeraPartners.page,
         Chat: convo,
@@ -757,6 +758,7 @@
         ...Object.fromEntries(Object.keys(areas).map((k) => [k, areaPage])),
         Progreso: progress,
         Perfil: profile,
+        Registrar: () => registerPage252(),
         Registro: entry,
         Plato: plate,
         Descanso: sleepPage,
@@ -772,7 +774,7 @@
       view.photoPage=tab;view.photoState=s;view.photoOwner=sessionStorage.veraUser;
       $("view").innerHTML =
         (parentTab ? '<button type="button" class="back245" onclick="go(\''+parentTab+'\')">‹ '+safe(sectionLabel)+'</button>' : "") +
-        (tab === "Chat" || tab === "Hoy" ? "" : "<h1>" + safe(({Equipo:"Asesor",Juntos:"Comunidad"})[tab]||tab) + "</h1>") +
+        (tab === "Chat" || tab === "Hoy" || tab === "Registrar" ? "" : "<h1>" + safe(({Equipo:"Asesor",Juntos:"Juntos"})[tab]||tab) + "</h1>") +
         (typeof offlineStatus249==='function'?offlineStatus249():'') + VeraPrivacy6.prompt() + (pages[tab] || convo)();
       for(const node of priorNodes)$(node.id)?.replaceWith?.(node);
       for(const button of $("nav").querySelectorAll("button")) if(button.classList.contains("primary")) button.setAttribute("aria-current","page");
@@ -784,7 +786,7 @@
 
     function versionInfo() {
       const origin = location.origin || "desconocido";
-      return '<details><summary>Diagnóstico técnico · Vera 2.5.1 beta</summary><p>Build: 251</p><p>Origen: '+safe(origin)+
+      return '<details><summary>Diagnóstico técnico · Vera 2.5.2 beta</summary><p>Build: 252</p><p>Origen: '+safe(origin)+
         '</p><p>Backend: '+safe(ACCOUNT_HOST)+'</p><p>IA: Groq y Gemini en la nube. Cloudflare Workers AI puede atender fotos y tablas cuando has autorizado el respaldo y está configurado.</p><p>Sesión autenticada: '+
         (sessionStorage.veraToken ? 'sí' : 'no')+'</p><p>El diario, perfil y salud autorizada se guardan automáticamente en tu cuenta cuando hay conexión. Fotos y conversaciones permanecen en este dispositivo.</p></details>';
     }
@@ -3119,3 +3121,4 @@
 .dark248 #vera-directory,.dark248 #vera-directory header{background:#182c2c;color:#f4fff8}
 .dark248 #vera-directory button{background:#29423e;color:#effbf6;border-color:#637c75}
 </style>
+<link rel="stylesheet" href="today252.css"><link rel="stylesheet" href="theme252.css">

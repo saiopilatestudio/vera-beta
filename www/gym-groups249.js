@@ -33,4 +33,4 @@ const VeraClubs249=(()=>{
  op(action){if(['leave','remove','transfer','rotate'].includes(action)&&!confirm('¿Aplicar este cambio al grupo?'))return;return send(action,{tag:v('clubTarget249'),reason:v('clubReason249'),day:v('clubDay249'),kind:v('clubKind249'),ref:v('clubRef249')||null,muted:!group?.muted});}};
 })();
 const partnersBeforeClubs249=VeraPartners.page;
-VeraPartners.page=function(){return VeraClubs249.panel()+partnersBeforeClubs249();};
+VeraPartners.page=function(){return partnersBeforeClubs249()+VeraClubs249.panel();};

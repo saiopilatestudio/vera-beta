@@ -1,0 +1,25 @@
+#view .register252{color:#10252d;padding:clamp(.65rem,3vw,1.3rem);background:linear-gradient(160deg,#d9f4ff 0%,#eaf6ff 45%,#fff 90%);border-radius:1.2rem}
+#view .register252 h1{color:#0a1c24;font-family:Barlow,"Arial Narrow",system-ui,sans-serif;font-style:italic;letter-spacing:-.055em;font-size:clamp(2.4rem,9vw,4.2rem);line-height:1.01;margin:.35rem 0 1.15rem;max-width:10em}
+#view .photos252{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
+#view .capture252{position:relative;overflow:hidden;isolation:isolate;display:flex;align-items:flex-end;aspect-ratio:1.16;min-height:110px;text-align:left;background:#10292e;color:white;border:0;border-radius:1rem;padding:.7rem;box-shadow:none;margin:0}
+#view .capture252 img{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover}
+#view .capture252::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(transparent 8%,#08151e33 32%,#06151ae6 100%)}
+.register252 svg{width:24px;height:24px;flex-shrink:0}
+#view .capture252 span{display:flex;align-items:center;gap:.35rem;font-size:clamp(.85rem,3.8vw,1.15rem);font-weight:760;line-height:1.13}
+#view .entries252{margin:1rem 0;background:#fff;border-radius:1rem;padding:.2rem .8rem;color:#10252d}
+#view .entryrow252{width:100%;display:flex;align-items:center;gap:.65rem;min-height:54px;margin:0;padding:.48rem 0;color:inherit;background:transparent;border:0;border-radius:0;text-align:left;box-shadow:none}
+#view .entryrow252+.entryrow252{border-top:1px solid #d5e0e4}
+#view .entryrow252 i{display:grid;place-items:center;min-width:33px;height:33px;border-radius:.6rem;background:#d9f1fb;color:#123b48}
+#view .entryrow252 b,#view .join252 b{margin-left:auto}
+#view .join252{width:100%;text-align:left;display:flex;align-items:center;gap:.8rem;margin:0;border:0;border-radius:.95rem;background:#10232b;color:#effafd;padding:1rem}
+#view .join252>svg{color:#ccff31}
+#view .join252 strong,#view .join252 small{display:block;color:inherit}
+#view .join252 small{font-weight:500;margin-top:.2rem}
+#nav .directory-button:has(.icon22)::before{display:none}
+.dark248 #view .register252{background:linear-gradient(160deg,#163d4b,#0c2129);color:#eaf9fe}
+.dark248 #view .register252 h1{color:#f2fbff}
+.dark248 #view .entries252{background:#122c36;color:#edfaff}
+.dark248 #view .entryrow252+.entryrow252{border-color:#35545e}
+#view .gymjam24 .gymjam24-hero{background:#10232b;border-radius:1rem;padding:1.25rem}
+#view .gymjam24 .gymjam24-hero h2{color:#caff38;font-style:italic;letter-spacing:-.045em}
+#view .gymjam24 .gymjam24-hero :is(p,.eyebrow){color:#e2f1f8}

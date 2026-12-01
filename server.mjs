@@ -178,12 +178,12 @@ export const server = http.createServer(async (req, res) => {
       if(!uid){res.writeHead(401);return res.end(JSON.stringify({error:'Inicia sesión.'}));}
       return res.end(JSON.stringify(await googleStatus23(uid)));
     }
-    const asset = /^\/([a-z0-9_-]+(?:\.[a-z0-9_-]+)*)\.(js|css|json|png|svg)$/i.exec(path);
+    const asset = /^\/(?:media\/)?([a-z0-9_-]+(?:\.[a-z0-9_-]+)*)\.(js|css|json|png|svg|webp|ttf)$/i.exec(path);
     if (req.method === "GET" && asset) {
       const file = new URL("./www"+path, import.meta.url);
       const info = await stat(file).catch(() => null);
       if (!info?.isFile()) { res.writeHead(404); return res.end(); }
-      const mime = {js:"application/javascript",css:"text/css",json:"application/json",png:"image/png",svg:"image/svg+xml"}[asset[2].toLowerCase()] || "application/octet-stream";
+      const mime = {js:"application/javascript",css:"text/css",json:"application/json",png:"image/png",svg:"image/svg+xml",webp:"image/webp",ttf:"font/ttf"}[asset[2].toLowerCase()] || "application/octet-stream";
       res.writeHead(200, {"Content-Type":mime,"Content-Length":info.size});
       await pipeline(createReadStream(file), res).catch(() => res.destroy());
       return;

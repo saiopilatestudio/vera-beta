@@ -34,7 +34,7 @@ const VeraSport24=(()=>{
  const screenFields=[['durationSeconds','Duración (s)',86400],['distanceMeters','Distancia (m)',500000],['kcal','Energía (kcal)',15000],['avgSpeedKmh','Velocidad media (km/h)',150],['heartRateBpm','Pulso (lpm)',260]];
  function screenPanel(){
   const d=consoleDraft;
-  return '<details '+(d?'open':'')+'><summary>Importar pantalla de cardio</summary><label>Foto de la consola<input type="file" accept="image/*" onchange="VeraSport24.screenPhoto(this.files[0])"></label>'+
+  return '<details id="consoleImport252" '+(d?'open':'')+'><summary>Importar pantalla de cardio</summary><label>Foto de la consola<input type="file" accept="image/*" onchange="VeraSport24.screenPhoto(this.files[0])"></label>'+
    (d?'<p role="status">'+esc(d.status)+'</p>'+(d.image?'<img style="max-width:100%;max-height:160px" alt="Pantalla seleccionada" src="'+d.image+'">':'')+
    (d.result?'<label>Máquina<input value="'+esc(d.result.machineName)+'" oninput="VeraSport24.screenField(&quot;machineName&quot;,this.value)"></label>'+
    screenFields.map(([key,label,max])=>'<label>'+label+'<input type="number" min="0" max="'+max+'" step="any" value="'+esc(d.result[key]??'')+'" oninput="VeraSport24.screenField(&quot;'+key+'&quot;,this.value)"></label>').join('')+'<button onclick="VeraSport24.saveScreen()">Confirmar sesión de hoy</button>':''):'')+'</details>';

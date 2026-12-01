@@ -22,3 +22,12 @@ ctx.s.logs=[hc];d=ui.summary(ctx.s.logs,now);assert.equal(d.sleep.hours,8);sleep
 ctx.s.logs=[night,{id:'legacy-hc',kind:'Sueño',date,source:'health',value:8}];assert.equal(ui.summary(ctx.s.logs,now).sleep.hours,7.5);assert.match(ui.page(),/total puede ser parcial/);
 ctx.s.logs=[];sleepCard=ui.page().split('id="daily-sleep"')[1].split('</article>')[0];assert.match(sleepCard,/Sin registro/);assert.ok(!sleepCard.includes('>0 h<'));assert.equal((ui.page().match(/<article class="today244-card/g)||[]).length,6);
 console.log('PASS today sleep: local wake date, night plus nap, awake minutes, HC/manual overlap counted once, unclassified HC, personal goal, uncertain totals, no-data and Descanso link');
+const hero=()=>ui.page().split('<section class="day-hero252')[1].split('</section>')[0];
+ctx.s.logs=[{...walk,sport:'cycling',distanceMeters:3180,durationSeconds:785,avgSpeedKmh:14.58}];
+assert.match(hero(),/day-ride252/);assert.match(hero(),/3,18 km/);assert.match(hero(),/13:05/);assert.match(hero(),/14,58 km\/h/);
+ctx.s.logs=[{...walk,sport:'walking',distanceMeters:null}];
+assert.doesNotMatch(hero(),/day-ride252|<dt>Distancia<\/dt>/);assert.match(hero(),/Caminata/);
+ctx.s.logs=[];assert.doesNotMatch(hero(),/day-ride252|<dl>/);assert.match(hero(),/Registrar actividad/);
+ctx.workoutPlan24={days:[{date,type:'training',title:'Espalda y bíceps',exercises:[{},{}]}]};
+assert.match(hero(),/Espalda y bíceps/);assert.match(hero(),/Ejercicios previstos/);assert.match(hero(),/Ver sesión de hoy/);
+console.log('PASS daily hero uses recorded sport metrics, planned sessions and empty state');

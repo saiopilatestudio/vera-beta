@@ -1,0 +1,37 @@
+/* The daily record uses the same flat, high-contrast hierarchy as the session view. */
+#view #todayDashboard244 .day-hero252 {
+  position:relative; isolation:isolate; display:grid; align-content:space-between;
+  gap:clamp(1.7rem,7vw,3rem); overflow:hidden; min-width:0;
+  color:#fff; background:radial-gradient(ellipse at 115% 0%,#254954 0,transparent 58%),#0a161c;
+  border:0; border-radius:1.15rem; box-shadow:none; padding:clamp(1.2rem,4vw,2rem);
+  margin:0 0 .75rem; text-align:left;
+}
+#todayDashboard244 .day-ride252::before {
+  content:""; position:absolute; inset:0; z-index:-1;
+  background:linear-gradient(0deg,#081319 1%,rgba(8,19,25,.75) 34%,rgba(8,19,25,0) 80%),
+    linear-gradient(90deg,rgba(8,19,25,.94) 0%,rgba(8,19,25,.52) 48%,rgba(8,19,25,.08)),
+    url("media/cycling252.webp") center 35%/cover;
+}
+#view #todayDashboard244 .day-header252 h2 {
+  margin:0; color:white; line-height:.98; font-size:clamp(3.1rem,12vw,5rem);
+  letter-spacing:-.06em; font-weight:900; font-style:italic;
+}
+#view #todayDashboard244 .day-header252 p {margin:.45rem 0 0;color:#e5f2f4;font-size:.92rem;font-weight:600}
+#view #todayDashboard244 .day-header252 p::first-letter {text-transform:uppercase}
+#view #todayDashboard244 .day-focus252>small {display:block;margin:0 0 .34rem;color:#c2d5d9;font-size:.79rem}
+#view #todayDashboard244 .day-focus252>h3 {color:#fff;font-size:clamp(1.3rem,5vw,2.1rem);letter-spacing:-.035em;margin:0}
+#todayDashboard244 .day-focus252 dl {display:flex;flex-wrap:wrap;gap:.45rem 1rem;margin:.75rem 0 0}
+#todayDashboard244 .day-focus252 dl>div {display:flex;flex-direction:column-reverse;align-items:flex-start;justify-content:flex-end}
+#view #todayDashboard244 .day-focus252 dd {font-size:clamp(1.15rem,4.8vw,2rem);line-height:1.1;margin:0;font-weight:800;color:#fff;font-variant-numeric:tabular-nums}
+#view #todayDashboard244 .day-focus252 dl>div:first-child dd {color:#d2fc58}
+#view #todayDashboard244 .day-focus252 dt {font-size:.77rem;color:#c2d5d9;margin-top:.18rem}
+#view #todayDashboard244 .day-focus252 button {margin:1rem 0 0;padding:.6rem 1.15rem;min-height:44px;background:#d2fc58;color:#102017;border:0;border-radius:.72rem;font-weight:750}
+#view #todayDashboard244 .today244-grid {grid-template-columns:1fr;border-radius:1.15rem;gap:0}
+#view #todayDashboard244 .day-overview250>summary {display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.7rem;align-items:center}
+#view #todayDashboard244 .day-overview250>summary>span:nth-child(2) {display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.2rem .55rem}
+#view #todayDashboard244 .day-overview250>summary strong {font-size:1rem;letter-spacing:-.025em}
+#view #todayDashboard244 .day-overview250>summary small {font-size:.96rem;font-weight:750;line-height:1.2;font-variant-numeric:tabular-nums}
+#view #todayDashboard244 .day-overview250>summary::after {content:"›";font-size:1.35rem}
+#view #todayDashboard244 .day-overview250[open]>summary::after {transform:rotate(90deg)}
+
+#todayDashboard244 .day-walk252::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(8,19,25,.85),rgba(8,19,25,.12)),url("media/walking252.webp") 68% center/cover}

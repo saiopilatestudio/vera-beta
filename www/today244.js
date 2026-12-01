@@ -37,7 +37,29 @@ const VeraToday244=(()=>{
  function recordName(r,fallback){return String(r.productName||r.name||r.note||r.product?.name||(typeof r.product==='string'?r.product:'')||fallback).slice(0,240);}
  function recordsList(items){if(!items.length)return '';const list='<ul class="today244-activities">'+items.map(x=>'<li><strong>'+esc(x.name)+'</strong><small>'+esc(x.detail)+'</small></li>').join('')+'</ul>';return items.length>3?'<details><summary>Ver '+items.length+' registros de hoy</summary>'+list+'</details>':list;}
  function restDuration(minutes){const total=Math.round(minutes);return [total>=60?Math.floor(total/60)+' h':'',total%60||total<60?total%60+' min':''].filter(Boolean).join(' ');}
- function body(){const data=summary(s.logs),f=data.food.total,water=data.water[data.water.chosen],name=s.profile?.name?.trim();
+ function hero252(data,latest,planned){
+  const date=new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});
+  const metrics=[];
+  const measure=(label,value)=>metrics.push('<div><dt>'+label+'</dt><dd>'+esc(value)+'</dd></div>');
+  const training=planned?.type==='training';
+  const recorded=Boolean(latest||data.strength.length);
+  const title=latest?activityName(latest):data.strength.length?'Entrenamiento de fuerza':training?planned.title:planned?.type==='rest'?'Día de recuperación':'Tu actividad de hoy';
+  if(latest){
+   const distance=n(latest.distanceMeters),speed=n(latest.avgSpeedKmh),energy=n(latest.energyKcal);
+   const seconds=n(latest.durationSeconds)??(n(latest.minutes)!==null?n(latest.minutes)*60:null);
+   if(distance!==null)measure('Distancia',fmt(distance/1000,'km',2));
+   if(seconds!==null){const t=Math.round(seconds);measure('Duración',Math.floor(t/60)+':'+String(t%60).padStart(2,'0'));}
+   if(speed!==null)measure('Vel. media',fmt(speed,'km/h',2));
+   else if(energy!==null)measure('Energía',fmt(energy,'kcal'));
+  }else if(data.sets)measure('Series registradas',fmt(data.sets));
+  else if(training)measure('Ejercicios previstos',String(planned.exercises.length));
+  const trainingAction=training||planned?.type==='rest';
+  const action=trainingAction?btn(training?'Ver sesión de hoy':'Ver mi semana',"go('Entrenamiento')",true):btn('Registrar actividad',"go('Registro')",true);
+  return '<section class="day-hero252'+(latest?.sport==='cycling'?' day-ride252':latest?.sport==='walking'?' day-walk252':'')+'"><div class="day-header252"><h2>Hoy</h2><p>'+esc(date)+'</p></div><div class="day-focus252">'+
+   (recorded||training?'<small>'+esc(latest?origin(latest):recorded?'Registrado en Vera':'Sesión propuesta')+'</small>':'')+'<h3>'+esc(title)+'</h3>'+
+   (metrics.length?'<dl>'+metrics.join('')+'</dl>':'')+action+'</div></section>';
+ }
+ function body(){const data=summary(s.logs),f=data.food.total,water=data.water[data.water.chosen];
   const foodList=recordsList(data.foodRecords.map(r=>({name:recordName(r,'Comida registrada'),detail:fmt(nutritionValue21(r,'kcal'),'kcal')+' · '+origin(r)})));
   const waterList=recordsList(data.rows.filter(r=>['Agua','Bebida'].includes(r.kind)||r.kind==='Suplemento'&&r.mixingLiquid).map(r=>{const mix=r.kind==='Suplemento',ml=mix?n(r.mixingLiquid.ml):r.kind==='Agua'?n(r.value):n(r.ml??r.volumeMl??(['kcal','cal'].includes(String(r.valueUnit||r.unit||'').toLowerCase())?null:r.value)),kcal=r.kind==='Bebida'?(n(r.kcal)??(['kcal','cal'].includes(String(r.valueUnit||r.unit||'').toLowerCase())?n(r.value):null)):null;return {name:mix?'Mezcla de '+recordName(r,'suplemento'):recordName(r,r.kind==='Agua'?'Agua':'Bebida'),detail:(ml===null?'Volumen sin dato':fmt(ml,'ml'))+(kcal!==null?' · '+fmt(kcal,'kcal'):'')+' · '+origin(r)};}));
   const hasFood=!!(data.food.manualCount||data.food.healthCount||data.supplements.length);
@@ -53,8 +75,7 @@ const VeraToday244=(()=>{
   const sleepBody='<p class="today244-big">'+(sleep.hasData?restDuration(sleep.hours*60):'Sin registro')+'</p><p>Descanso atribuido a hoy al despertar, incluidas las siestas.</p><div class="today244-macros">'+metric('Noche · Vera',sleep.night>0?restDuration(sleep.night):'Sin desglose')+metric('Siestas · Vera',sleep.nap>0?restDuration(sleep.nap):'Sin registro')+metric('Objetivo personal',restDuration(sleepGoal*60))+'</div>'+(sleep.imported>0?'<p>Health Connect: '+restDuration(sleep.imported)+' adicionales, sin clasificar como noche o siesta.</p>':'')+(sleep.uncertain?'<p role="status">Hay solapamientos o registros antiguos sin horario. Revisa el detalle: el total puede ser parcial.</p>':'')+'<details class="today244-method"><summary>Cómo se cuenta</summary><p>Se descuentan los minutos despierto y se suman las siestas. Los intervalos manuales corrigen el mismo tramo de Health Connect sin sumarlo dos veces. Sin registro no significa cero horas.</p></details>';
   const cards=[card('food','Comida',foodBody,'Registrar comida',"go('Alimentación')",fmt(f.kcal,'kcal')),card('steps','Pasos y caminatas',stepsBody,'Ver actividad',"go('Cardio')",fmt(data.steps.value,'pasos')),card('training','Entrenamientos',trainingBody,'Entrenar',"go('Entrenamiento')",data.activities.length+' actividades · '+data.sets+' series'),card('sleep','Sueño',sleepBody,'Ver o registrar descanso',"go('Descanso')",sleep.hasData?restDuration(sleep.hours*60):'Sin registro'),card('water','Agua y bebidas',waterBody,'Registrar agua',"kind='Agua';go('Registro')",fmt(water===null?null:water/1000,'L',2)),card('supp','Suplementos',suppBody,'Registrar toma',"go('Suplementación')",data.supplements.length+' tomas')];if(data.activities.length||data.strength.length)cards.unshift(cards.splice(2,1)[0]);
   const planned=typeof workoutPlan24==='undefined'?null:workoutPlan24?.days?.find(d=>d.date===data.today);
-  const action=planned?.type==='training'?'<section class="next248"><small>Sesión propuesta para hoy</small><h3>'+esc(planned.title)+'</h3><p>'+planned.exercises.length+' ejercicios</p>'+btn('Ver sesión de hoy',"go('Entrenamiento')",true)+'</section>':planned?.type==='rest'?'<section class="next248"><h3>Hoy toca recuperación</h3>'+btn('Ver mi semana',"go('Entrenamiento')")+'</section>':'<section class="next248"><h3>Tu próximo registro</h3>'+btn('Registrar mi actividad',"go('Registro')",true)+'</section>';
-  return '<div class="today244-heading"><div><h2>'+esc(name?'Tu día, '+name:'Tu día de un vistazo')+'</h2><p>'+esc(new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'}))+'</p></div></div>'+action+'<div class="today244-grid">'+cards.join('')+'</div>'+(typeof healthTodayPanel244==='function'?healthTodayPanel244():'')+'<div class="today244-links">'+btn('Hablar con Vera',"go('Chat')")+btn('Sueño',"go('Sueño')")+btn('Mi asesor',"go('Equipo')")+'</div>';
+  return hero252(data,latest,planned)+'<div class="today244-grid">'+cards.join('')+'</div>'+(typeof healthTodayPanel244==='function'?healthTodayPanel244():'')+'<div class="today244-links">'+btn('Hablar con Vera',"go('Chat')")+btn('Sueño',"go('Sueño')")+btn('Mi asesor',"go('Equipo')")+'</div>';
  }
  let lastDay='',signature='',owner='';
  function page(){owner=sessionStorage.veraUser;lastDay=metricDay21(new Date());signature='';return '<div id="todayDashboard244" class="today244">'+body()+quickTaskPanel249()+'</div>'+VeraJournal.status();}

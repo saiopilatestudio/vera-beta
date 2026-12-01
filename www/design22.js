@@ -2,6 +2,8 @@
 (()=>{
   'use strict';
   const paths={
+    register:'M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4ZM12 8v8M8 12h8',
+    more:'M3 6h18M3 12h18M3 18h18',
     home:'M3 10 12 3l9 7M5 9v12h5v-7h4v7h5V9',
     strength:'M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12',
     food:'M5 3v6a3 3 0 0 0 6 0V3M8 3v18M19 3c-4 3-4 9 0 9V3Zm0 9v9',
@@ -17,7 +19,7 @@
     drop:'M12 3s-7 8-7 12a7 7 0 0 0 14 0c0-4-7-12-7-12Z',
     leaf:'M20 3C9 2 3 8 5 15s13 6 15-12ZM4 21 16 9',
   };
-  const names={Hoy:'home',Entrenar:'strength',Entrenamiento:'strength',Nutrición:'food',Alimentación:'food',Vera:'vera',Chat:'vera',Juntos:'together',Comunidad:'together',Equipo:'team',Asesor:'team',Progreso:'chart',Suplementación:'pill',Sueño:'moon',Cardio:'heart','Hablar con Vera':'vera',Mediciones:'measure',Máquinas:'gym',Agua:'drop'};
+  const names={Registrar:'register',Más:'more',Hoy:'home',Entrenar:'strength',Entrenamiento:'strength',Nutrición:'food',Alimentación:'food',Vera:'vera',Chat:'vera',Juntos:'together',Comunidad:'together',Equipo:'team',Asesor:'team',Progreso:'chart',Suplementación:'pill',Sueño:'moon',Cardio:'heart','Hablar con Vera':'vera',Mediciones:'measure',Máquinas:'gym',Agua:'drop'};
   function icon(name){const el=document.createElementNS('http://www.w3.org/2000/svg','svg');el.setAttribute('viewBox','0 0 24 24');el.setAttribute('fill','none');el.setAttribute('stroke','currentColor');el.setAttribute('stroke-width','1.7');el.setAttribute('stroke-linecap','round');el.setAttribute('stroke-linejoin','round');el.setAttribute('aria-hidden','true');el.setAttribute('focusable','false');el.classList.add('icon22');const p=document.createElementNS(el.namespaceURI,'path');p.setAttribute('d',paths[name]||paths.vera);el.append(p);return el;}
   function decorateButton(button){
     if(button.dataset.design22)return;

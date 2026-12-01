@@ -7,3 +7,18 @@
 #view .exercise251{margin:0;padding:0;border:0;background:transparent;box-shadow:none}
 .exercise251>summary{min-height:44px;padding:.65rem 0;cursor:pointer}
 .exercise251>summary small{display:block;font-variant-numeric:tabular-nums;margin:.2rem 0 0 1rem}
+#view .workout24{padding:clamp(10px,2.7vw,20px)!important;background:var(--surface,#fff)!important}
+#view .week252{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;background:#101b22;border-radius:16px;padding:5px;margin-bottom:8px}
+#view .week252 button{width:100%;margin:0;padding:4px 0;min-height:48px;display:grid;place-content:center;background:transparent;color:#fff;border:0;border-radius:10px;box-shadow:none}
+#view .week252 button span{font-size:.68rem;font-weight:650}#view .week252 button strong{font-size:1.04rem;line-height:1.2}
+#view .week252 button[aria-pressed=true]{background:#cefa45;color:#111a17}
+#view .week252 button[aria-current=date] strong{text-decoration:underline;text-underline-offset:3px}
+#view .workoutHero252{display:flex;align-items:flex-end;min-height:7rem;border-radius:16px;background:#16252c;padding:1.05rem 1.15rem;overflow:hidden}
+#view .workoutHero252.strength252{min-height:10.7rem;background:linear-gradient(90deg,rgba(7,18,24,.76),transparent 90%),linear-gradient(to top,#08151bf2,transparent 95%),url('media/strength252.webp') center 40%/cover,#192931}
+#view .workoutHero252 h2{color:#fff;font-size:clamp(1.7rem,6.6vw,2.8rem);line-height:1.05;letter-spacing:-.04em;margin:.32rem 0;font-weight:850}
+#view .workoutHero252 p{color:#e6f4f8;margin:0;font-size:.86rem}#view .workoutHero252 p:first-child::first-letter{text-transform:uppercase}
+#view .dayActions252{display:flex;flex-wrap:wrap;gap:6px;margin:.65rem 0}
+#view .dayActions252 button{flex:1 1 7rem;margin:0}#view .dayActions252 .primary{background:#cefa45;color:#11211a}
+#view .workout-day24[open] .exercise251>summary{display:flex;align-items:center;justify-content:space-between;gap:.45rem}
+#view .workout-day24[open] .exercise251>summary small{flex:0 1 45%;text-align:right;color:inherit;margin:0}
+.dark248 #view .workout24{background:#18272c!important}

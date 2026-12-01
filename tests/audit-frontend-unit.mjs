@@ -16,7 +16,7 @@ for(const file of files)run(readFileSync(new URL(file,www),'utf8'));
 for(const [,inline] of html.matchAll(/<script>([\s\S]*?)<\/script>/g))run(inline);
 run(readFileSync(new URL('perf6.js',www),'utf8'));run(readFileSync(new URL('metrics21.js',www),'utf8'));run(readFileSync(new URL('health21.js',www),'utf8'));run(readFileSync(new URL('planning21.js',www),'utf8'));run('validSession=true');
 const results=[];
-run(readFileSync(new URL('nutrition22.js',www),'utf8'));
+run(readFileSync(new URL('nutrition22.js',www),'utf8'));run(readFileSync(new URL('nutrition24.js',www),'utf8'));run(readFileSync(new URL('sleep23.js',www),'utf8'));run(readFileSync(new URL('today244.js',www),'utf8'));
 for(const area of ['Hoy','Entrenamiento','Alimentación','Suplementación','Cardio','Sueño','Equipo','Progreso','Perfil','Plato','Máquinas','Chat']){run(`go(${JSON.stringify(area)})`);assert.ok(node('view').innerHTML.length>40,area);}
 results.push('12 generadores de pantalla sin excepciones (DOM mínimo, no navegador)');
 const setValues={setName13:'Prensa',setKg13:'30',loadMode13:'side',setReps13:'10',setRir13:'2',setNote13:'Asiento 4'};

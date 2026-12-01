@@ -8,7 +8,7 @@ run('queuePlan21()');assert.equal(ctx.workoutTimers.at(-1).delay,1500,'Initial p
 ctx.weeklyFixture={version:24,week:run('workoutWeek24()'),summary:'Tabla real',adaptation:'Según perfil',status:'ready',coverage:{included:0,partial:false},days:[{date:run('day()'),type:'training',title:'Fuerza',reason:'Según disponibilidad',exercises:[{id:'test',name:'Sentadilla',sets:3,reps:[8,12],rir:3,restSeconds:90,cue:'Control',progression:'Técnica',previous:null}]}]};
 ctx.weeklyFixture.days=Array.from({length:7},(_,i)=>{const date=new Date(ctx.weeklyFixture.week+'T12:00:00');date.setDate(date.getDate()+i);return i===0?{...ctx.weeklyFixture.days[0],date:run('day(new Date('+JSON.stringify(date.toISOString())+'))')}:{date:run('day(new Date('+JSON.stringify(date.toISOString())+'))'),type:'rest',title:'Descanso',reason:'Recuperación',exercises:[]};});
 run("api=async(route,data)=>({plan:weeklyFixture,request:'',cached:false,stale:false,inputSignature:'server'})");
-assert.equal(await run('runWorkout24(false)'),true);assert.equal(run('s.logs.length'),0);assert.match(run('workoutPanel24()'),/Sentadilla/);
+assert.equal(await run('runWorkout24(false)'),true);assert.equal(run('s.logs.length'),0);assert.equal((run('workoutPanel24()').match(/aria-pressed=/g)||[]).length,7);run('selectWorkoutDay252(weeklyFixture.days[0].date)');assert.match(run('workoutPanel24()'),/Sentadilla/);run('selectWorkoutDay252(weeklyFixture.days[2].date)');assert.ok(!run('workoutPanel24()').includes('Sentadilla'));
 ctx.flushed=0;ctx.remoteChecks=0;
 run("VeraJournal.flush=async()=>{flushed++;return true};api=async()=>{remoteChecks++;return {plan:weeklyFixture,cached:true,stale:false}}");
 assert.equal(await run('workoutSessionDone24()'),true);

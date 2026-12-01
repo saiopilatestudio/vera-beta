@@ -1,0 +1,23 @@
+@font-face{font-family:VeraSport;src:url("media/BarlowCondensed-BoldItalic.ttf") format("truetype");font-style:italic;font-weight:700;font-display:swap}
+:root{--vera-night:#0a161c;--vera-acid:#d1ff38;--vera-ice:#dbf3ff}
+body{background:#edf4f6;color:#10232b}
+body>header{background:var(--vera-night);border:0;min-height:60px;padding:.55rem max(1rem,env(safe-area-inset-left));box-shadow:none}
+body>header .brandIcon14,body>header .brandIcon14 img{background:transparent;box-shadow:none;border:0;width:38px;height:38px;flex-basis:38px}
+body>header .brand14{gap:.15rem}
+body>header .brandText14 strong{font:italic 700 2.05rem/.9 VeraSport,sans-serif;letter-spacing:-.025em;color:white}
+body>header .brandText14 small{color:#c6d6de;font-size:.57rem;letter-spacing:.11em}
+body>header #topTools button{background:#20323a;color:white;border:1px solid #465961;border-radius:10px;box-shadow:none}
+#view>h1,#view .register252 h1,#view #todayDashboard244 .day-header252 h2,#view .workoutHero252 h2,#vera-directory h2{font-family:VeraSport,"Arial Narrow",sans-serif;font-weight:700;font-style:italic;letter-spacing:-.025em;line-height:1.04}
+#view>h1{font-size:clamp(2.4rem,9vw,4rem);margin:.35em 0}
+#view #todayDashboard244 .day-focus252 dd,#view #todayDashboard244 .day-overview250>summary small{font-family:VeraSport,sans-serif;font-style:italic;font-weight:700}
+#view #todayDashboard244 .day-overview250>summary small{font-size:1.23rem}
+#view button.primary{background:var(--vera-acid);color:#122018;box-shadow:none;border-color:transparent}
+#nav{background:var(--vera-night);border:0;border-radius:0;box-shadow:0 -1px 0 #53626b}
+#nav button,#nav button .icon22,.dark248 #nav button{background:transparent;color:#e3edf2;box-shadow:none;border:0}
+#nav button[aria-current="page"],#nav button[aria-current="page"] .icon22,.dark248 #nav button[aria-current="page"],.dark248 #nav button[aria-current="page"] .icon22{background:transparent;color:var(--vera-acid);box-shadow:none}
+#nav button[aria-current="page"]{position:relative}
+#nav button[aria-current="page"]::after{content:"";position:absolute;bottom:0;width:22px;height:3px;border-radius:2px;background:var(--vera-acid)}
+#nav .directory-button:has(.icon22)::before{display:none}
+#view .today244-icon{color:#153947;background:var(--vera-ice)}
+.dark248 body{background:#101f25;color:#eff8fa}
+#view :focus-visible,#nav :focus-visible{outline:3px solid #3498b7;outline-offset:2px}

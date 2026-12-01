@@ -209,9 +209,23 @@ const VeraTrainingDesk249=(()=>{
       stage(items);$('sessionComparison249').textContent='Propuesta local para esta sesión · '+mins+' minutos\n'+before.map(e=>e.name+' · '+e.sets+' → '+(items.find(v=>v.name===e.name)?.sets||0)+' series').join('\n');
     }catch(e){msg(e.message);}
   }
+  function openSession(title,items){
+    if(s.activeSession249)throw Error('Ya tienes una sesión abierta.');
+    s.activeSession249={id:uid(),date:day(),title,items,order:sequence(items),cursor:0};
+    persistVeraState();render();
+  }
   function begin(){
-    try{if(s.activeSession249)throw Error('Ya tienes una sesión abierta.');const items=parse($('sessionLines249').value);
-      s.activeSession249={id:uid(),date:day(),title:$('sessionTitle249').value||'Sesión de fuerza',items,order:sequence(items),cursor:0};persistVeraState();render();}catch(e){msg(e.message);}
+    try{openSession($('sessionTitle249').value||'Sesión de fuerza',parse($('sessionLines249').value));}catch(e){msg(e.message);}
+  }
+  function beginPlan(date){
+    const session=workoutPlan24?.days.find(d=>d.date===date&&d.type==='training');
+    if(!session||date!==day())return msg('Abre la sesión de hoy.');
+    try{
+      const items=movements(session.exercises.map(e=>({...e,muscle:e.group,group:''})));
+      openSession(session.title,items);
+      if(tab!=='Entrenamiento')go('Entrenamiento');
+      document.getElementById('activeReps249')?.closest('section')?.scrollIntoView({block:'start'});
+    }catch(e){msg(e.message);}
   }
   function saveSet(){
     const a=s.activeSession249,item=a?.order[a.cursor],e=a?.items[item?.i];if(!e)return;
@@ -251,7 +265,7 @@ const VeraTrainingDesk249=(()=>{
       '<button onclick="VeraTrainingDesk249.template()">Guardar versión de plantilla</button><button onclick="VeraTrainingDesk249.template(true)">Exportar plantilla</button>'+
       '<label>Importar plantilla para revisar<input type="file" accept=".json" onchange="VeraTrainingDesk249.readTemplate(this.files[0])"></label></details>'+VeraCycle249.panel();
   }
-  return {panel,begin,finish,saveSet,fromPlan,readTemplate,adapt,template,loadTemplate,parse,sequence};
+  return {panel,begin,beginPlan,finish,saveSet,fromPlan,readTemplate,adapt,template,loadTemplate,parse,sequence};
 })();
 
 
