@@ -4,7 +4,7 @@
     name="viewport"
     content="width=device-width,initial-scale=1,viewport-fit=cover"
   /><meta name="theme-color" content="#f6f5ed" /><title>
-    Vera 2.5.0 beta
+    Vera 2.5.1 beta
   </title>
   <style>
     * {
@@ -552,11 +552,11 @@
   @media(max-width:370px){.stat-grid{grid-template-columns:1fr 1fr}.stat-grid>div:last-child{grid-column:span 2}}
   @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
   </style>
-  <meta name="vera-build" content="2.5.0 beta" />
+  <meta name="vera-build" content="2.5.1 beta" />
   <script src="record-schema249.js"></script><script src="state14.js"></script><script src="qr.js"></script><script src="session13.js"></script><script src="edition12.js"></script><script src="vision11.js"></script><script src="vera5.js"></script><script src="partners.js"></script><script src="edition10.js"></script><script src="list7.js"></script><script src="exercises-es22.js"></script><script src="catalog6.js"></script><script src="journal.js"></script><script src="privacy6.js"></script><script src="actions6.js"></script>
   
   <header>
-    <div class="brand14" role="img" aria-label="VERA Performance 2.5.0 beta"><span class="brandIcon14" aria-hidden="true"><img src="brand.png" alt=""></span><span class="brandText14" aria-hidden="true"><strong>VERA</strong><small>2.5.0 BETA</small></span></div>
+    <div class="brand14" role="img" aria-label="VERA Performance 2.5.1 beta"><span class="brandIcon14" aria-hidden="true"><img src="brand.png" alt=""></span><span class="brandText14" aria-hidden="true"><strong>VERA</strong><small>2.5.1 BETA</small></span></div>
     <div id="topTools" class="row">
       <button class="cameraShortcut" onclick="go('Cámara')">
         <svg
@@ -714,6 +714,22 @@
         )
         .join("");
     }
+    function openVeraDirectory(){
+      if(!validSession)return;
+      const dialog=document.getElementById('vera-directory');
+      const groups=[
+        ['Actividad',[['Entrenamiento','Fuerza'],['Cardio','Cardio y pasos'],['Máquinas','Máquinas'],['Posing','Posing']]],
+        ['Diario',[['Registro','Añadir registro'],['Alimentación','Alimentación'],['Plato','Foto de comida'],['Suplementación','Suplementos'],['Descanso','Sueño'],['Sensaciones','Sensaciones']]],
+        ['Seguimiento',[['Progreso','Progreso'],['Mediciones','Mediciones'],['Equipo','Asesor'],['Chat','Hablar con Vera'],['Juntos','Comunidad']]],
+        ['Cuenta',[['Perfil','Mi perfil'],['Cámara','Cámara']]]
+      ];
+      dialog.querySelector('.directory-links').innerHTML=groups.map(([group,items])=>'<section><h3>'+group+'</h3><div>'+items.map(([dest,label])=>'<button type="button" data-destination="'+dest+'" '+(tab===dest?'aria-current="page"':'')+'>'+label+'</button>').join('')+'</div></section>').join('');
+      dialog.querySelector('.directory-links').onclick=event=>{
+        const target=event.target.closest('button[data-destination]');
+        if(target){dialog.close();go(target.dataset.destination);}
+      };
+      dialog.showModal();
+    }
     function render() {
       VeraSpeech14.stop();
       VeraPartners.stop();
@@ -730,9 +746,8 @@
       const currentTab = parentTab || tab;
       const navLabels = {Hoy:'Hoy',Entrenamiento:'Entrenar',Alimentación:'Nutrición',Equipo:'Asesor',Juntos:'Comunidad',Chat:'Vera',Progreso:'Progreso'};
       const navButton = t => '<button type="button" '+(currentTab===t?'class="active" aria-current="page" ':'')+'onclick="go(\''+t+'\')">'+navLabels[t]+'</button>';
-      const extras = ['Chat','Juntos','Progreso'];
       $("nav").innerHTML = ['Hoy','Entrenamiento','Alimentación','Equipo'].map(navButton).join('')+
-        '<details class="navmore248"><summary aria-label="Más secciones">'+(extras.includes(currentTab)?navLabels[currentTab]:'Más')+'</summary><div>'+extras.map(navButton).join('')+'</div></details>';
+        '<button type="button" class="directory-button" aria-haspopup="dialog" onclick="openVeraDirectory()">Menú</button>';
       const pages = {
         Juntos: VeraPartners.page,
         Chat: convo,
@@ -769,7 +784,7 @@
 
     function versionInfo() {
       const origin = location.origin || "desconocido";
-      return '<details><summary>Diagnóstico técnico · Vera 2.5.0 beta</summary><p>Build: 250</p><p>Origen: '+safe(origin)+
+      return '<details><summary>Diagnóstico técnico · Vera 2.5.1 beta</summary><p>Build: 251</p><p>Origen: '+safe(origin)+
         '</p><p>Backend: '+safe(ACCOUNT_HOST)+'</p><p>IA: Groq y Gemini en la nube. Cloudflare Workers AI puede atender fotos y tablas cuando has autorizado el respaldo y está configurado.</p><p>Sesión autenticada: '+
         (sessionStorage.veraToken ? 'sí' : 'no')+'</p><p>El diario, perfil y salud autorizada se guardan automáticamente en tu cuenta cuando hay conexión. Fotos y conversaciones permanecen en este dispositivo.</p></details>';
     }
@@ -2815,6 +2830,7 @@
     function areaPage() {
       if (tab === "Sueño")
         return sleepPage() + btn("Valorar recuperación", "go('Sensaciones')");
+      if(tab==='Alimentación'||tab==='Suplementación')return nutritionArea251(tab);
       const catalogType={Entrenamiento:"exercise",Suplementación:"supplement",Alimentación:"food"}[tab];
       if(catalogType){
         const photo=tab==="Alimentación"?btn("Fotografiar comida","go('Plato')"):tab==="Suplementación"?camControls("labelSearch11")+'<div id="suppResult"></div>':btn("Mi gimnasio","go('Máquinas')");
@@ -3083,3 +3099,23 @@
 <script src="sport24.js"></script><link rel="stylesheet" href="sport24.css">
 <script src="today244.js"></script><link rel="stylesheet" href="today244.css"><link rel="stylesheet" href="design245.css"><link rel="stylesheet" href="visual248.css"><script src="visual248.js"></script><script src="sport-workspace249.js"></script>
 <script src="photo-return248.js"></script></html>
+
+<dialog id="vera-directory" aria-labelledby="directory-title">
+  <header><h2 id="directory-title">Menú</h2><form method="dialog"><button autofocus aria-label="Cerrar menú">Cerrar</button></form></header>
+  <div class="directory-links"></div>
+</dialog>
+<style>
+#nav .directory-button::before{content:'☰';font:1.2rem/1.35 sans-serif;color:inherit}
+#vera-directory{color:#152f2c;background:#f8fbf8;border:1px solid #c7d8d1;border-radius:22px;padding:0;width:min(92vw,30rem);max-height:min(86dvh,46rem);box-shadow:0 15px 65px #082a2933}
+#vera-directory::backdrop{background:#0a23267a}
+#vera-directory header{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;padding:.8rem 1rem;background:inherit;border-bottom:1px solid #bdcec8;z-index:1}
+#vera-directory h2,#vera-directory form{margin:0}
+#vera-directory h3{margin:0 0 .45rem;font-size:.95rem;color:inherit}
+#vera-directory section{padding:.75rem 1rem .25rem;background:none;border:0;box-shadow:none;margin:0}
+#vera-directory section:last-child{padding-bottom:1rem}
+#vera-directory section div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem}
+#vera-directory button{margin:0;min-height:44px;background:white;color:#16332d;border:1px solid #cad9d2;border-radius:12px;padding:.45rem .7rem;text-align:start}
+#vera-directory [aria-current=page]{border-color:#43754f;background:#e6fac7}
+.dark248 #vera-directory,.dark248 #vera-directory header{background:#182c2c;color:#f4fff8}
+.dark248 #vera-directory button{background:#29423e;color:#effbf6;border-color:#637c75}
+</style>

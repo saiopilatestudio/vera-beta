@@ -78,3 +78,21 @@ function bindMixingLiquid24(){
  }catch(e){if(active())target.textContent='No se pudo consultar la ficha. '+e.message;}finally{button.disabled=false;}};
  for(const [key]of nutritionLabels22){const input=$('mixFact23_'+key);if(input)input.onchange=()=>{if($('mixSource24'))$('mixSource24').value='Etiqueta modificada por el usuario';};}
 }
+
+function nutritionArea251(section){
+ const supplements=section==='Suplementación';
+ const type=supplements?'supplement':'food';
+ const records=s.logs.filter(row=>areas[section].includes(row.kind)&&(supplements||row.date===day()));
+ const historyTitle=supplements?'Historial de tomas':'Registros de hoy';
+ const history='<details><summary>'+historyTitle+' · '+records.length+'</summary>'+
+  (records.length?records.slice().reverse().sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(logLine).join(''):'<p>Todavía no hay registros.</p>')+'</details>';
+ if(supplements){
+  return dailySupplementsPanel248()+VeraCatalog.panel(type)+
+   '<details><summary>Leer una etiqueta o añadir un suplemento</summary>'+camControls('labelSearch11')+
+   '<div id="suppResult"></div>'+btn('Añadir desde la etiqueta','supplementForm({})')+
+   btn('Buscar otras marcas en Google','searchSupplementWeb()')+'</details>'+history;
+ }
+ return '<div class="row">'+btn('Fotografiar comida',"go(\'Plato\')",true)+
+  btn('Registrar agua',"kind=\'Agua\';go(\'Registro\')")+'</div>'+
+  VeraCatalog.panel(type)+VeraToday244.mealTotals()+history;
+}

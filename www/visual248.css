@@ -82,3 +82,18 @@ html.dark248 {color-scheme:dark;--ink245:#f2fff7;--line245:#4a625d;--sky245:#264
 .day-overview250>summary::after{content:"⌄";font-size:1.3rem}
 .day-overview250[open]>summary::after{transform:rotate(180deg)}
 #view .day-overview250[open]>summary{margin-bottom:1rem}
+/* One overview per day, with detail on demand. */
+#view .today244-grid{gap:0;align-items:start;background:#fff;border:1px solid #d5e1dd;border-radius:20px;overflow:hidden}
+#view .today244-grid>.today244-card{background:transparent!important;margin:0;padding:10px 16px!important;border:0;border-bottom:1px solid #dce5e1;border-radius:0;box-shadow:none}
+#view .today244-grid>.today244-card:last-child{border-bottom:0}
+#view .today244-icon{width:38px;height:38px;flex-shrink:0;border:0;border-radius:12px;background:#e6f4f9;color:#19495b}
+#view :is(.today244-training,.today244-food,.today244-supp) .today244-icon{background:#e8f7cf;color:#294a25}
+#view .day-overview250>summary small{font-weight:500;line-height:1.55;color:#42594f}
+#view .next248{background:#183e35;color:white;border:0;border-radius:20px;box-shadow:none;padding:1.2rem 1.3rem}
+#view .next248 :is(h3,small,p){color:white}
+#view .next248 button{background:#c9f96a;color:#14251e;border:0}
+#view .today244-heading p{font-size:.92rem;color:#486052}
+.dark248 #view .today244-grid{background:#192c28;border-color:#53675d}
+.dark248 #view .today244-grid>.today244-card{border-color:#44574f}
+.dark248 #view .day-overview250>summary small,.dark248 #view .today244-heading p{color:#ceded4}
+@media(min-width:601px){#view .today244-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#view .today244-training{grid-column:auto}}

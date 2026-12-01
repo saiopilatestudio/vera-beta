@@ -139,8 +139,8 @@ const VeraIntervals249=(()=>{
 const sportWorkspaceArea249=areaPage;
 areaPage=function(){
   const content=sportWorkspaceArea249();
-  if(tab==='Cardio')return VeraIntervals249.guide()+content+VeraRoutes249.panel()+VeraSensors249.panel()+VeraSports249.exchangePanel()+VeraSports249.reportPanel();
-  if(tab==='Entrenamiento')return content+VeraTrainingDesk249.panel()+VeraPlanHistory249.panel()+VeraSports249.reportPanel();
+  if(tab==='Cardio')return VeraIntervals249.guide()+content+VeraSensors249.panel()+'<details class="sport-tools251"><summary>Mapas, archivos e informes</summary>'+VeraRoutes249.panel()+VeraSports249.exchangePanel()+VeraSports249.reportPanel()+'</details>';
+  if(tab==='Entrenamiento')return (s.activeSession249?VeraTrainingDesk249.panel()+content:content+VeraTrainingDesk249.panel())+'<details class="sport-tools251"><summary>Historial e informes</summary>'+VeraPlanHistory249.panel()+VeraSports249.reportPanel()+'</details>';
   return content;
 };
 

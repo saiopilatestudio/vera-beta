@@ -2,3 +2,8 @@
 
 .workout-overview24{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.workout-overview24 span{background:#ffffffb8;border:1px solid #dcead8;border-radius:15px;padding:9px 11px;font-size:.78rem}.workout-overview24 strong{font-size:1.05rem;margin-right:3px}
 .workout-request24 textarea{max-width:100%;min-width:0;resize:vertical;overflow-wrap:anywhere}.workout24 label,.workout24 button,.workout24 details{min-width:0;overflow-wrap:anywhere}
+
+.workout-day24 article:has(.exercise251){padding:.25rem .75rem;margin:.4rem 0}
+#view .exercise251{margin:0;padding:0;border:0;background:transparent;box-shadow:none}
+.exercise251>summary{min-height:44px;padding:.65rem 0;cursor:pointer}
+.exercise251>summary small{display:block;font-variant-numeric:tabular-nums;margin:.2rem 0 0 1rem}
