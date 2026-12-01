@@ -22,3 +22,16 @@ assert.equal(h.ui.distanceText('   '),'Sin dato de distancia');assert.equal(h.ui
  assert.equal(h.node('sportDistance24').value,100);assert.equal(h.node('sportDuration24').value,'2:45');
  console.log('PASS pool block: 4 lengths, 3 recoveries, edited session totals');
 }
+
+{
+ const h=harness();h.ui.panel();
+ h.ctx.createImageBitmap=async()=>({width:200,height:100,close(){}});
+ h.ctx.document={createElement:()=>({getContext:()=>({drawImage(){}}),toDataURL:()=>'data:image/jpeg;base64,AAAA'})};
+ h.ctx.api=async(path,body)=>{assert.equal(path,'machine');assert.equal(body.mode,'cardio-display');return {durationSeconds:600,distanceMeters:1080,kcal:48,heartRateBpm:105,machineName:'Elíptica'};};
+ await h.ui.screenPhoto({size:4500});assert.equal(h.ctx.s.logs.length,0);
+ assert.match(h.ui.panel(),/Elíptica/);h.ui.screenField('distanceMeters','1100');
+ const saved=h.ui.saveScreen();assert.equal(h.ctx.s.logs.length,1);const row=h.ctx.s.logs[0];
+ assert.equal(row.durationSeconds,600);assert.equal(row.distanceMeters,1100);assert.equal(row.energyKcal,48);assert.equal(row.heartRateBpm,105);
+ h.ctx.s.diaryRevisions[row.id]={raw:JSON.stringify(row),rev:1};h.resolve(true);await saved;assert.equal(h.ctx.s.logs.length,1);assert.doesNotMatch(h.ui.panel(),/Confirmar sesión de hoy/);
+ console.log('PASS photo review persists across rerender, accepts manual correction and records cardio after confirmation');
+}

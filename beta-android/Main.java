@@ -39,11 +39,40 @@ public class Main extends Activity {
  private String backupPayload;
  private boolean requestingBio; private String healthTicket21; private long externalFlow23;
  protected void onStop(){super.onStop();HealthReadPolicy244.cancel(this);if(web!=null){web.setVisibility(View.INVISIBLE);web.evaluateJavascript("window.suspendSession24?.()",null);}}
- protected void onResume(){super.onResume();if(healthNavigationTarget244!=null){String target=healthNavigationTarget244,route=healthNavigationRoute244;healthNavigationTarget244=null;healthNavigationRoute244=null;navigationResult244(target,"returned",route,"Has vuelto a Vera. Se comprobarán los permisos y la lectura de Health Connect.");}if(web!=null){web.setVisibility(View.VISIBLE);externalFlow23=0;web.evaluateJavascript("window.resumeSession24?.()",null);}}
+ protected void onResume(){super.onResume();String stepOwner=getPreferences(0).getString("step250.enabled","");if(currentOwner249(stepOwner)&&(Build.VERSION.SDK_INT<29||checkSelfPermission("android.permission.ACTIVITY_RECOGNITION")==PackageManager.PERMISSION_GRANTED))startSteps(stepOwner);if(healthNavigationTarget244!=null){String target=healthNavigationTarget244,route=healthNavigationRoute244;healthNavigationTarget244=null;healthNavigationRoute244=null;navigationResult244(target,"returned",route,"Has vuelto a Vera. Se comprobarán los permisos y la lectura de Health Connect.");}if(web!=null){web.setVisibility(View.VISIBLE);externalFlow23=0;web.evaluateJavascript("window.resumeSession24?.()",null);}}
  private volatile String mapViewOwner249="";
  private String pendingMapOwner249="";
  private boolean currentOwner249(String owner){try{return owner!=null&&!owner.isEmpty()&&owner.equals(new org.json.JSONObject(SessionStore24.read(getPreferences(0))).optString("owner"));}catch(Exception e){return false;}}
+ private android.hardware.SensorEventListener stepListener;
+ private void startSteps(String owner){
+  if(!currentOwner249(owner))return;
+  android.hardware.SensorManager manager=(android.hardware.SensorManager)getSystemService(SENSOR_SERVICE);
+  android.hardware.Sensor sensor=manager.getDefaultSensor(android.hardware.Sensor.TYPE_STEP_COUNTER);
+  if(sensor==null){status("Este teléfono no anuncia un contador de pasos. Puedes importar pasos con Health Connect.");return;}
+  if(Build.VERSION.SDK_INT>=29&&checkSelfPermission("android.permission.ACTIVITY_RECOGNITION")!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{"android.permission.ACTIVITY_RECOGNITION"},30);return;}
+  if(stepListener!=null)manager.unregisterListener(stepListener);
+  stepListener=new android.hardware.SensorEventListener(){
+   public void onAccuracyChanged(android.hardware.Sensor sensor,int accuracy){}
+   public void onSensorChanged(android.hardware.SensorEvent event){
+    if(!currentOwner249(owner)){manager.unregisterListener(this);return;}
+    String date=new java.text.SimpleDateFormat("yyyy-MM-dd",java.util.Locale.US).format(new java.util.Date());
+    android.content.SharedPreferences prefs=getPreferences(0);String key="step250."+owner;
+    int count=(int)event.values[0],last=prefs.getInt(key+".last",-1);
+    boolean sameDay=date.equals(prefs.getString(key+".date",""));
+    int value=sameDay?prefs.getInt(key+".count",0):0;
+    if(sameDay&&last>=0&&count>=last)value+=count-last;
+    prefs.edit().putString(key+".date",date).putInt(key+".count",value).putInt(key+".last",count).apply();
+    if(web!=null)web.evaluateJavascript("window.updateDeviceSteps250?.()",null);
+   }
+  };
+  if(manager.registerListener(stepListener,sensor,android.hardware.SensorManager.SENSOR_DELAY_NORMAL))getPreferences(0).edit().putString("step250.enabled",owner).apply();else status("No se pudo activar el sensor de pasos.");
+ }
  public class Bridge{
+ @JavascriptInterface public void enableSteps250(String owner){runOnUiThread(()->startSteps(owner));}
+ @JavascriptInterface public int steps250(String owner,String date){
+  if(!currentOwner249(owner))return -1;String key="step250."+owner;
+  return date.equals(getPreferences(0).getString(key+".date",""))?getPreferences(0).getInt(key+".count",0):-1;
+ }
  @JavascriptInterface public String habit249(String owner,String kind,int minute){
   try{
    if(!new org.json.JSONObject(restoreSession24()).optString("owner").equals(owner))return "Inicia sesión con tu cuenta guardada para programar recordatorios.";
@@ -130,7 +159,7 @@ public class Main extends Activity {
   externalFlow23=SystemClock.elapsedRealtime();healthNavigationTarget244=target;healthNavigationRoute244=route;String message="fit".equals(target)?"Se ha solicitado abrir Google Fit. Activa su conexión con Health Connect y vuelve a Vera.":"app_settings".equals(route)?"Se han abierto los ajustes generales de Vera. Desde Android busca los permisos de Health Connect.":"Se ha solicitado abrir Health Connect. Revisa los permisos de Vera y vuelve a la app.";navigationResult244(target,"launched",route,message);
  }
  void status(String s){if(web==null||isFinishing()||isDestroyed())return;web.evaluateJavascript("msg("+org.json.JSONObject.quote(s)+")",null);}
- public void onRequestPermissionsResult(int id,String[] p,int[] g){super.onRequestPermissionsResult(id,p,g);if(id==29){status(g.length>0&&g[0]==0?"Bluetooth permitido. Pulsa Elegir sensor.":"Bluetooth pendiente.");}if(id==24){status(checkSelfPermission("android.permission.ACCESS_FINE_LOCATION")==PackageManager.PERMISSION_GRANTED?"Ubicación precisa permitida. Pulsa Iniciar GPS para comenzar tu actividad.":"El GPS deportivo necesita ubicación precisa. Puedes registrar la actividad manualmente.");}if(id==3&&microphone!=null){if(g.length>0&&g[0]==0)microphone.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});else microphone.deny();microphone=null;}if(id==4&&Build.VERSION.SDK_INT>=34){String ticket=healthTicket21;healthTicket21=null;externalFlow23=0;if(web!=null)web.evaluateJavascript("(function(){if(typeof window.healthPermissionResult244==='function'){window.healthPermissionResult244("+org.json.JSONObject.quote(ticket)+");return true;}return false;})()",used->{if(!"true".equals(used)&&!isFinishing()&&!isDestroyed())HealthReader.read(this,ticket);});}}
+ public void onRequestPermissionsResult(int id,String[] p,int[] g){super.onRequestPermissionsResult(id,p,g);if(id==30&&g.length>0&&g[0]==0){try{startSteps(new org.json.JSONObject(SessionStore24.read(getPreferences(0))).optString("owner"));}catch(Exception ignored){}}if(id==29){status(g.length>0&&g[0]==0?"Bluetooth permitido. Pulsa Elegir sensor.":"Bluetooth pendiente.");}if(id==24){status(checkSelfPermission("android.permission.ACCESS_FINE_LOCATION")==PackageManager.PERMISSION_GRANTED?"Ubicación precisa permitida. Pulsa Iniciar GPS para comenzar tu actividad.":"El GPS deportivo necesita ubicación precisa. Puedes registrar la actividad manualmente.");}if(id==3&&microphone!=null){if(g.length>0&&g[0]==0)microphone.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});else microphone.deny();microphone=null;}if(id==4&&Build.VERSION.SDK_INT>=34){String ticket=healthTicket21;healthTicket21=null;externalFlow23=0;if(web!=null)web.evaluateJavascript("(function(){if(typeof window.healthPermissionResult244==='function'){window.healthPermissionResult244("+org.json.JSONObject.quote(ticket)+");return true;}return false;})()",used->{if(!"true".equals(used)&&!isFinishing()&&!isDestroyed())HealthReader.read(this,ticket);});}}
  protected void onActivityResult(int req,int result,Intent d){super.onActivityResult(req,result,d);if(req==31){final String owner=pendingMapOwner249;pendingMapOwner249="";if(result==RESULT_OK&&d!=null&&d.getData()!=null&&currentOwner249(owner)){final Uri uri=d.getData();new Thread(()->{try{Route249.installMap(this,owner,uri);runOnUiThread(()->status("Mapa disponible sin conexión."));}catch(Exception e){runOnUiThread(()->status("Se necesita un MBTiles ráster PNG/JPEG válido de hasta 128 MB."));}}).start();}return;}if(req==7){String payload=backupPayload;backupPayload=null;if(result==RESULT_OK&&payload!=null&&d!=null&&d.getData()!=null){final Uri uri=d.getData();new Thread(()->{try(java.io.OutputStream out=getContentResolver().openOutputStream(uri,"wt")){out.write(payload.getBytes(java.nio.charset.StandardCharsets.UTF_8));runOnUiThread(()->status("Archivo guardado."));}catch(Exception e){runOnUiThread(()->status("No se pudo guardar el archivo."));}}).start();}}if(req==5||req==2){
  Uri selected=null;
  if(req==5){Uri target=Uri.parse("content://app.vera.coach.visionbeta.capture/machine.jpg");revokeUriPermission(target,Intent.FLAG_GRANT_WRITE_URI_PERMISSION|Intent.FLAG_GRANT_READ_URI_PERMISSION);if(result==RESULT_OK&&new java.io.File(getCacheDir(),"vera-camera.jpg").length()>0)selected=target;}
@@ -139,5 +168,5 @@ public class Main extends Activity {
  if(callback!=null){callback.onReceiveValue(selected==null?null:new Uri[]{selected});if(selected==null)photoReturn.clear();}
  else {photoReturn.complete(selected);web.evaluateJavascript("window.dispatchEvent(new Event('vera-photo-recovered'))",null);}
  }}
- protected void onDestroy(){if(sportSensor!=null)sportSensor.close();if(microphone!=null){microphone.deny();microphone=null;}if(picker!=null){picker.onReceiveValue(null);picker=null;}backupPayload=null;if(web!=null){web.removeJavascriptInterface("VeraNative");web.stopLoading();if(web.getParent() instanceof ViewGroup)((ViewGroup)web.getParent()).removeView(web);web.destroy();web=null;}super.onDestroy();}
+ protected void onDestroy(){if(stepListener!=null)((android.hardware.SensorManager)getSystemService(SENSOR_SERVICE)).unregisterListener(stepListener);if(sportSensor!=null)sportSensor.close();if(microphone!=null){microphone.deny();microphone=null;}if(picker!=null){picker.onReceiveValue(null);picker=null;}backupPayload=null;if(web!=null){web.removeJavascriptInterface("VeraNative");web.stopLoading();if(web.getParent() instanceof ViewGroup)((ViewGroup)web.getParent()).removeView(web);web.destroy();web=null;}super.onDestroy();}
 }

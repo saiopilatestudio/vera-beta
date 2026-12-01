@@ -7,7 +7,7 @@ const normalize=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036
 const fail=message=>{throw new ServiceError(message,422,'WORKOUT_RULE');};
 const total=(day,metric)=>day.exercises.reduce((n,e)=>n+(metric==='sets'?e.sets:(e.setReps?.reduce((sum,r)=>sum+r,0)??e.sets*e.reps[0])),0);
 
-export function applyTrainingRules249(plan,{pool,previous,completedDates,editDate,request,required,explicit,profile,reduced,recentSessions=[]}){
+export function applyTrainingRules249(plan,{pool,previous,completedDates,editDate,request,required,explicit,replacement,profile,reduced,recentSessions=[]}){
  if(plan.status!=='ready')return plan;
  const items=new Map(pool.map(i=>[i.id,i]));
  const byGroup=new Map();
@@ -20,6 +20,17 @@ export function applyTrainingRules249(plan,{pool,previous,completedDates,editDat
   const firstDate=monday.date,otherDate=donor.date,rest={...monday};Object.assign(monday,donor,{date:firstDate});Object.assign(donor,rest,{date:otherDate});
  }
  const split=[['chest','triceps'],['back','biceps'],['quads','hamstrings'],['shoulders','core'],['glutes','calves']];
+ const manualDays={...previous?.manualDays};
+ if(replacement)manualDays[editDate]=replacement;
+ for(const date of Object.keys(manualDays)){
+  const day=days.find(d=>d.date===date);
+  if(!day||completedDates.includes(date)||day.type==='training')continue;
+  const donor=days.find(d=>d.type==='training'&&d!==monday&&!manualDays[d.date]&&!completedDates.includes(d.date)&&d.date!==editDate);
+  if(!donor)fail('Revisa los días disponibles para conservar tus sesiones personalizadas.');
+  const saved={...day},other=donor.date;
+  Object.assign(day,donor,{date});Object.assign(donor,saved,{date:other});
+ }
+ plan.manualDays=manualDays;
  let index=0;
  const lastWorked=new Map();
  const byName=new Map(pool.map(item=>[normalize(item.name),groupOf(item)]));
@@ -42,12 +53,28 @@ export function applyTrainingRules249(plan,{pool,previous,completedDates,editDat
    remember(day.date,actual?actual.movements.map(m=>m[0]):day.exercises.map(e=>e.name));
    continue;
   }
+  if(manualDays[day.date]){
+   day.exercises=manualDays[day.date].map(spec=>{
+    const item=items.get(spec.id)||spec;
+    const prior=previous?.days.find(d=>d.date===day.date)?.exercises.find(e=>e.id===item.id);
+    const group=groupOf(item)||spec.primaryGroup;
+    if(group)lastWorked.set(group,day.date);
+    return {...(prior||{sets:3,setReps:[10,10,10],reps:[10,10],rir:3,restSeconds:90,cue:'Ajusta el material antes de empezar.',progression:'Registra cada serie.',previous:null}),id:item.id,name:item.name,equipment:item.equipment,group:groups[group]||'Personalizado'};
+   });
+   day.title=[...new Set(day.exercises.map(e=>e.group))].join(' y ');
+   day.reason='Ejercicios elegidos por ti, en el orden seleccionado.';
+   if(replacement&&day.date===editDate)plan.adaptation='Sesión sustituida con '+day.exercises.length+' ejercicios. Semana redistribuida.';
+   continue;
+  }
+  const tomorrow=days[days.indexOf(day)+1]?.date;
+  const upcoming=new Set((manualDays[tomorrow]||[]).map(spec=>groupOf(items.get(spec.id)||spec)).filter(Boolean));
+  const overlapsTomorrow=pair=>pair.filter(group=>upcoming.has(group)).length;
   const latest=pair=>Math.max(...pair.map(group=>lastWorked.has(group)?Date.parse(lastWorked.get(group)):0));
   const options=[...split.slice(slot%split.length),...split.slice(0,slot%split.length)];
-  const preferred=options.filter(pair=>pair.every(group=>(byGroup.get(group)||[]).length>=4)).sort((a,b)=>latest(a)-latest(b))[0]||options[0];
+  const preferred=options.filter(pair=>pair.every(group=>(byGroup.get(group)||[]).length>=4)).sort((a,b)=>overlapsTomorrow(a)-overlapsTomorrow(b)||latest(a)-latest(b))[0]||options[0];
   const specified=day.date===editDate?Object.entries(groups).filter(([,name])=>normalize(request).includes(normalize(name))).map(([group])=>group):[];
   const original=day.exercises;
-  const locked=original.filter(e=>required.includes(e.id));
+  const locked=day.date===editDate?original.filter(e=>required.includes(e.id)):[];
   const focus=day===monday?['chest','triceps']:[...new Set([...locked.map(e=>groupOf(items.get(e.id)||{})),...specified,...preferred].filter(Boolean))].slice(0,2);
   if(specified.some(group=>!focus.includes(group)))fail('Los grupos solicitados no caben juntos con los objetivos de ese día.');
   for(const group of focus)lastWorked.set(group,day.date);

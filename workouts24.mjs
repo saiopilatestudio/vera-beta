@@ -134,22 +134,23 @@ export async function weeklyWorkout24(uid,input,{db,ask=chat,beforeGenerate=asyn
  const dates=weekDates21(input.week);if(input.request!==undefined&&(!text(input.request,1500,false)||/data:(?:image|audio)/i.test(input.request)))throw fail('La petición debe tener hasta 1500 caracteres.');
  await init(db);const old=(await query(db,'SELECT signature,request,plan FROM workout_weeks24 WHERE uid=? AND week=?',uid,input.week))[0],previous=old?JSON.parse(old.plan):null;
  const request=input.request===undefined?(previous?.weeklyRequest??old?.request??''):input.request.trim();
- const context=await workoutContext24(db,uid,input.week),contextDigest=digest({rules:input.rulesVersion===249?2491:24,context,cloudFallbackConsent:input.cloudFallbackConsent===true});
+ const context=await workoutContext24(db,uid,input.week),contextDigest=digest({rules:input.rulesVersion===249?2500:24,context,cloudFallbackConsent:input.cloudFallbackConsent===true});
  if(input.history249===true||input.restore249!==undefined)return workoutHistory249({db,uid,week:input.week,input,current:old,contextDigest,fail});
  if(input.readOnly===true)return {plan:previous,request:old?.request||'',cached:!!old,stale:!!old&&previous.contextDigest!==contextDigest,inputSignature:old?.signature||null};
  const customExercises=validateCustomExercises245(input.customExercises??previous?.customExercises??[],context);
  const exerciseIds=input.exerciseIds??previous?.exerciseIds??[];
  if(!Array.isArray(exerciseIds)||exerciseIds.length>12||exerciseIds.some(x=>typeof x!=='string'||!x||x.length>200)||new Set(exerciseIds).size!==exerciseIds.length)throw fail('Selecciona hasta doce ejercicios diferentes del catálogo.');
  const intent=workoutIntent245({...input,inferDay:!!previous},request,dates,context.profile.days),editDate=intent.editDate;
+ const editSelection=digest({replace:input.replaceDay===true,exerciseIds,customExercises});
  if(input.rulesVersion===249&&input.editBase&&previous&&input.editBase!==previous.generatedAt){
-  if(previous.editReceipt?.base===input.editBase&&previous.editReceipt?.request===request&&previous.editReceipt?.date===editDate)return {plan:previous,request:old.request,cached:true,stale:previous.contextDigest!==contextDigest,inputSignature:old.signature};
+  if(previous.editReceipt?.base===input.editBase&&previous.editReceipt?.request===request&&previous.editReceipt?.date===editDate&&previous.editReceipt?.selection===editSelection)return {plan:previous,request:old.request,cached:true,stale:previous.contextDigest!==contextDigest,inputSignature:old.signature};
   throw fail('Esta semana cambió en otro dispositivo. Abre la tabla actual antes de aplicar la petición.',409,'WORKOUT_STALE');
  }
  if(input.trainingDays===undefined&&input.request===undefined&&previous?.explicitTrainingDays&&previous?.trainingDays)intent.trainingDays=previous.trainingDays;
  const completedDates=context.trainingEvidence.recentSessions.map(x=>x.date).filter(date=>dates.includes(date)&&previous?.days?.some(d=>d.date===date));
  if(input.trainingDays===undefined&&editDate&&!/\b([1-7]|un|uno|una|dos|tres|cuatro|cinco|seis|siete)\s+(?:dias?|sesiones?)\b/.test(normalized(request)))intent.trainingDays=previous?.trainingDays??Number(context.profile.days);
  intent.trainingDays=Math.max(intent.trainingDays,completedDates.length);
- const signatureFor=ctx=>digest({version:31,rules:input.rulesVersion===249?2491:24,cloudFallbackConsent:input.cloudFallbackConsent===true,week:input.week,request,context:ctx,intent,customExercises,exerciseIds,completedDates,base:editDate?old?.plan:null});
+ const signatureFor=ctx=>digest({version:31,rules:input.rulesVersion===249?2500:24,cloudFallbackConsent:input.cloudFallbackConsent===true,week:input.week,request,context:ctx,intent,replacing:input.replaceDay===true,customExercises,exerciseIds,completedDates,base:editDate?old?.plan:null});
  const signature=signatureFor(context);
  if(old&&!(input.rulesVersion===249&&input.request!==undefined&&input.editBase===previous.generatedAt)&&(!input.rulesVersion||previous.rulesVersion===input.rulesVersion)&&(old.signature===signature||(input.request===undefined&&input.editDate===undefined&&input.trainingDays===undefined&&input.customExercises===undefined&&input.exerciseIds===undefined&&previous.contextDigest===contextDigest)||(editDate&&(input.trainingDays===undefined||intent.trainingDays===previous.trainingDays)&&input.customExercises===undefined&&input.exerciseIds===undefined&&previous.lastEdit?.date===editDate&&previous.lastEdit?.request===request&&previous.contextDigest===contextDigest)))return {plan:previous,request:old.request,cached:true,stale:false,inputSignature:old.signature};
  if(editDate&&(!previous||previous.status!=='ready'||previous.days?.length!==7||previous.days.some((d,i)=>d.date!==dates[i])))throw fail('Primero genera una tabla para esta semana; aún no hay una sesión guardada que editar.',409,'WORKOUT_EDIT_BASE');
@@ -157,7 +158,10 @@ export async function weeklyWorkout24(uid,input,{db,ask=chat,beforeGenerate=asyn
  if(!jobs.has(db))jobs.set(db,new Map());const active=jobs.get(db),key=uid+'|'+input.week;
  if(active.has(key)){const job=active.get(key);if(job.signature===signature)return job.promise;throw fail('Ya se está preparando tu tabla. Conservamos la actual; reintenta al terminar.',409,'WORKOUT_BUSY');}
  const candidates=workoutCatalog24(context,request,previous?{days:previous.days.filter(d=>completedDates.includes(d.date))}:null,customExercises,exerciseIds);
- const validation={rulesVersion:input.rulesVersion,automaticRefresh:input.request===undefined,week:input.week,context,candidates,expectedTrainingDays:intent.trainingDays,editDate,preservedPlan:previous,completedDates,requestedExerciseIds:exerciseIds,requiredExerciseGroups:requiredExerciseGroups245(candidates,request)};
+ const replacing=input.replaceDay===true;
+ if(replacing&&(!editDate||!previous||!input.editBase||!exerciseIds.length&&!customExercises.length||exerciseIds.length+customExercises.length>12||completedDates.includes(editDate)))throw fail('Selecciona un día pendiente y entre uno y doce ejercicios.');
+ const replacement=replacing?[...exerciseIds,...customExercises.map(e=>e.id)].map(id=>{const e=candidates.find(x=>x.id===id);return {id,name:e.name,equipment:e.equipment,primaryMuscles:e.muscles||e.primaryMuscles||[]};}):null;
+ const validation={rulesVersion:input.rulesVersion,automaticRefresh:input.request===undefined,week:input.week,context,candidates,expectedTrainingDays:intent.trainingDays,editDate,preservedPlan:previous,completedDates,requestedExerciseIds:replacing?[]:exerciseIds,requiredExerciseGroups:replacing?[]:requiredExerciseGroups245(candidates,request)};
   const reduced=/dolor|lesion|descarga|suave|liger|corta|breve|fatig|cansad|recuperacion|molestia|rehabilit/.test(normalized([request,context.profile.criteria,...context.records.map(r=>r.trainingNote||'')].join(' ')))||context.records.some(r=>Number(r.sore)>=6||Number(r.tired)>=6);
  validation.volumeFloor=(!reduced&&context.trainingEvidence.targetSets>=10)?Math.floor(context.trainingEvidence.targetSets*0.85):0;
  const promise=(async()=>{
@@ -171,14 +175,14 @@ export async function weeklyWorkout24(uid,input,{db,ask=chat,beforeGenerate=asyn
   const plan=validateWorkout24(value,validation);
   if(input.rulesVersion===249){
    const pool=[...candidates,...eligibleExercises245(catalog,context).filter(x=>!candidates.some(c=>c.id===x.id))];
-   applyTrainingRules249(plan,{profile:context.profile,recentSessions:context.trainingEvidence.recentSessions,reduced,pool,previous,completedDates,editDate,request,required:[...exerciseIds,...validation.requiredExerciseGroups.flat()],explicit:input.request!==undefined});
+   applyTrainingRules249(plan,{profile:context.profile,recentSessions:context.trainingEvidence.recentSessions,replacement,reduced,pool,previous,completedDates,editDate,request,required:[...exerciseIds,...validation.requiredExerciseGroups.flat()],explicit:input.request!==undefined});
   }
-  if(input.rulesVersion===249&&input.editBase)plan.editReceipt={base:input.editBase,request,date:editDate};
+  if(input.rulesVersion===249&&input.editBase)plan.editReceipt={base:input.editBase,request,date:editDate,selection:editSelection};
   if(editDate){plan.lastEdit={date:editDate,request};}
   plan.weeklyRequest=editDate?(previous.weeklyRequest??old.request??''):request;
   plan.trainingDays=intent.trainingDays;plan.explicitTrainingDays=input.trainingDays!==undefined||/\b([1-7]|un|uno|una|dos|tres|cuatro|cinco|seis|siete)\s+(?:dias?|sesiones?)\b/.test(normalized(request))||(editDate?!!previous.explicitTrainingDays:input.request===undefined&&!!previous?.explicitTrainingDays);
   plan.completedDates=completedDates;
-  plan.contextDigest=contextDigest;plan.customExercises=customExercises;plan.exerciseIds=exerciseIds;
+  plan.contextDigest=contextDigest;plan.customExercises=replacing?[]:customExercises;plan.exerciseIds=replacing?[]:exerciseIds;
   const latest=await workoutContext24(db,uid,input.week);if(signatureFor(latest)!==signature)throw fail('Tus registros cambiaron mientras preparábamos la tabla. Se conserva la anterior y se actualizará con los datos nuevos.',409,'WORKOUT_STALE');
   // Conditional write also protects against a second server process replacing this base.
   let saved;if(old)saved=await db.execute({sql:'UPDATE workout_weeks24 SET signature=?,request=?,plan=? WHERE uid=? AND week=? AND signature=? AND plan=?',args:[signature,request,JSON.stringify(plan),uid,input.week,old.signature,old.plan]});

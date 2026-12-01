@@ -1,4 +1,4 @@
-const photoRoutes248={preparePhoto:'Plato',machineFile:'Máquinas',plate12:'Máquinas'};
+const photoRoutes248={scanSupplement250:'Suplementación',scanFood250:'Alimentación',preparePhoto:'Plato',machineFile:'Máquinas',plate12:'Máquinas'};
 let picker248,recoveringPhoto248=false;
 function pickPhoto248(route,camera){
  const page=photoRoutes248[route],owner=sessionStorage.veraUser,token=sessionStorage.veraToken,state=s;

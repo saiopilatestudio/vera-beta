@@ -74,3 +74,11 @@ html.dark248 {color-scheme:dark;--ink245:#f2fff7;--line245:#4a625d;--sky245:#264
 .dark248 #view :is(th,td){background:#203333;color:#f1fff7}
 .dark248 #view a {color:#abdfef}
 .dark248 #view :focus-visible,.dark248 #nav :focus-visible {outline-color:#c3ff63}
+#view .day-overview250{background:transparent;border:0;padding:0;margin:0;box-shadow:none}
+#view .day-overview250>summary{display:flex;align-items:center;gap:.8rem;margin:0;padding:.35rem 0;cursor:pointer;min-height:48px}
+.day-overview250>summary span:nth-child(2){flex:1}
+.day-overview250>summary strong,.day-overview250>summary small{display:block}
+.day-overview250>summary strong{font-size:1.12rem}
+.day-overview250>summary::after{content:"⌄";font-size:1.3rem}
+.day-overview250[open]>summary::after{transform:rotate(180deg)}
+#view .day-overview250[open]>summary{margin-bottom:1rem}

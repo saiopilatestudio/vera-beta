@@ -49,5 +49,14 @@ try{
  const fixed=await generate249({request:'El lunes haz 3x10',editDate:week,editBase:pyramid.generatedAt});
  for(const e of fixed.days[0].exercises)assert.deepEqual(e.setReps,[10,10,10]);
  assert.deepEqual((await generate249({readOnly:true})).days,fixed.days);
+ const next=fixed.days.find(d=>d.type==='training'&&d.date!==week);
+ const selected=[fixed.days[0].exercises[1].id,fixed.days[0].exercises[0].id];
+ const custom={name:'Mi ejercicio por repeticiones',measurement:'repetitions',equipment:'dumbbell'};
+ const manual=await generate249({replaceDay:true,exerciseIds:selected,customExercises:[custom],editDate:next.date,editBase:fixed.generatedAt,request:'Sustituir la sesión por mi selección'});
+ const swapped=manual.days.find(d=>d.date===next.date);
+ assert.deepEqual(swapped.exercises.slice(0,2).map(e=>e.id),selected);
+ assert.equal(swapped.exercises[2].name,custom.name);assert.equal(swapped.exercises.length,3);
+ assert.deepEqual((await generate249({readOnly:true})).days,manual.days);
+ assert.ok(manual.days.filter(d=>d.date>next.date&&d.type==='training').every(d=>!d.title.includes('Pecho')));
  console.log('PASS four unique chest and triceps movements, Monday, real edit, repeat and read-back');
 }finally{globalThis.fetch=realFetch;await new Promise(r=>server.close(r));db.close();await rm(dir,{recursive:true,force:true,maxRetries:10,retryDelay:100});}

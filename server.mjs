@@ -420,7 +420,11 @@ export const server = http.createServer(async (req, res) => {
         true, { feature },
       );
     if (req.url === "/intro") result = validateIntroResult(result);
-    if (req.url === "/machine") {
+    if(req.url==='/machine'&&d.mode==='cardio-display'){
+      const raw=await chat(guard+" Lee únicamente las cifras y unidades visibles en la consola. Devuelve JSON con durationSeconds, distanceMeters, kcal, avgSpeedKmh, heartRateBpm y machineName. Convierte unidades explícitas. Null para campos ilegibles, ausentes o ambiguos. No estimes valores.",[{type:"image_url",image_url:{url:d.image}}],true,{feature,cloudFallbackConsent:d.cloudFallbackConsent===true});
+      result={machineName:String(raw?.machineName||'').slice(0,80)};
+      for(const [key,max] of Object.entries({durationSeconds:86400,distanceMeters:500000,kcal:15000,avgSpeedKmh:150,heartRateBpm:260}))result[key]=Number.isFinite(raw?.[key])&&raw[key]>=0&&raw[key]<=max?raw[key]:null;
+    }else if (req.url === "/machine") {
       if (!/^data:image\/(jpeg|png|webp);base64,/.test(d.image || ""))
         throw Error("Se necesita una imagen.");
       if(d.plate && !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(d.plate))throw Error("Formato de placa no compatible.");
